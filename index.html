@@ -3,76 +3,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CommuteWatch Ultra — H ↔ BS</title>
+    <title>CommuteWatch Pro | H ↔ BS</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28&libraries=geometry"></script>
     <style>
         [x-cloak] { display: none !important; }
-        .fuel-card { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); }
+        .bg-app { background: radial-gradient(circle at top right, #1e293b, #020617); }
+    </div>
     </style>
 </head>
-<body class="bg-[#020617] text-slate-200 min-h-screen font-sans" x-data="commuteApp()" x-init="init()">
+<body class="bg-app text-slate-200 min-h-screen font-sans" x-data="commuteApp()" x-init="init()">
 
-    <div class="max-w-md mx-auto p-4 pb-24">
-        <header class="flex justify-between items-center py-6">
-            <div class="flex items-center gap-2">
-                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center font-black text-white italic">C</div>
-                <h1 class="text-xl font-bold tracking-tight">Commute<span class="text-blue-500 font-black">WATCH</span></h1>
+    <div class="max-w-md mx-auto p-6 pb-24">
+        <header class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-2xl font-black text-blue-500 tracking-tighter">COMMUTE<span class="text-white">SYNC</span></h1>
+                <p class="text-[10px] text-slate-500 font-mono" x-text="lastUpdate"></p>
             </div>
-            <button @click="updateData()" class="text-xs bg-slate-800 px-3 py-1 rounded-full border border-slate-700 active:scale-95 transition">REFRESH</button>
+            <div class="flex gap-2">
+                <button @click="updateAll()" class="p-2 bg-slate-800 rounded-xl hover:bg-slate-700 transition" :class="loading && 'animate-spin'">
+                    🔄
+                </button>
+            </div>
         </header>
 
-        <div class="flex p-1 bg-slate-900/80 rounded-2xl border border-slate-800 mb-6 backdrop-blur-md">
-            <button @click="setDirection('H-BS')" :class="direction === 'H-BS' ? 'bg-blue-600 shadow-lg text-white' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all">H → BS</button>
-            <button @click="setDirection('BS-H')" :class="direction === 'BS-H' ? 'bg-blue-600 shadow-lg text-white' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all">BS → H</button>
+        <div class="flex p-1 bg-slate-900/80 rounded-2xl border border-slate-800 mb-6">
+            <button @click="setDirection('H-BS')" :class="direction === 'H-BS' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm">H → BS</button>
+            <button @click="setDirection('BS-H')" :class="direction === 'BS-H' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm">BS → H</button>
         </div>
 
-        <div class="bg-slate-800/50 border border-slate-700 rounded-[2.5rem] p-8 mb-4 shadow-2xl relative overflow-hidden">
-            <div :class="statusColor" class="absolute top-6 right-6 w-3 h-3 rounded-full animate-pulse shadow-[0_0_20px_rgba(59,130,246,0.5)]"></div>
+        <div class="bg-slate-800/40 border border-slate-700 rounded-[2.5rem] p-8 mb-6 shadow-2xl relative">
+            <div :class="statusColor" class="absolute top-6 right-6 w-3 h-3 rounded-full animate-pulse shadow-lg"></div>
             
-            <p class="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-2">A2 Hauptroute</p>
+            <p class="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-2">A2 Aktuell (Best Guess)</p>
             <div class="flex items-baseline gap-2">
-                <span class="text-8xl font-black tracking-tighter" :class="statusText" x-text="travelTime"></span>
-                <span class="text-2xl font-light text-slate-500 italic">min</span>
+                <span class="text-7xl font-black tracking-tighter" :class="statusText" x-text="travelTime"></span>
+                <span class="text-xl text-slate-500 italic">min</span>
             </div>
-
-            <div class="mt-6 space-y-3">
-                <div class="flex justify-between items-center p-3 bg-black/30 rounded-xl border border-white/5">
-                    <span class="text-xs text-slate-400 font-medium">B65 Landstraße</span>
-                    <span class="text-sm font-mono font-bold" :class="altBetter ? 'text-green-400' : 'text-slate-300'" x-text="altTime + ' min'"></span>
+            
+            <div class="mt-8 space-y-4">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-slate-400">Alternative B65:</span>
+                    <span class="font-bold" :class="altBetter ? 'text-green-400' : 'text-slate-300'" x-text="altTime + ' min'"></span>
                 </div>
-                <p class="text-xs text-blue-300 font-medium italic" x-text="recommendation"></p>
+                <div class="p-3 bg-black/20 rounded-xl border border-white/5 text-xs italic text-blue-300" x-text="recommendation"></div>
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 mb-8">
-            <div class="fuel-card p-4 rounded-2xl border border-slate-700 relative overflow-hidden">
-                <div class="absolute -right-2 -top-2 text-3xl opacity-10">⛽</div>
+        <div class="grid grid-cols-2 gap-4 mb-8">
+            <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
                 <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">E10 Lehrte/BS</p>
-                <p class="text-xl font-black text-orange-400" x-text="fuelE10 + ' €'"></p>
-                <p class="text-[8px] text-slate-600 mt-1">Günstigste Station am Weg</p>
+                <p class="text-2xl font-black text-white" x-text="fuelE10 + '€'"></p>
+                <div class="absolute -right-2 -bottom-2 text-3xl opacity-5">⛽</div>
             </div>
-            <div class="fuel-card p-4 rounded-2xl border border-slate-700 relative overflow-hidden">
-                <div class="absolute -right-2 -top-2 text-3xl opacity-10">🚛</div>
+            <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl relative overflow-hidden">
                 <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">Diesel</p>
-                <p class="text-xl font-black text-blue-400" x-text="fuelDiesel + ' €'"></p>
-                <p class="text-[8px] text-slate-600 mt-1">Aktueller Durchschnitt</p>
+                <p class="text-2xl font-black text-white" x-text="fuelDiesel + '€'"></p>
+                <div class="absolute -right-2 -bottom-2 text-3xl opacity-5">🚛</div>
             </div>
         </div>
 
         <div class="space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-xs font-black text-slate-600 uppercase tracking-widest">A2 Autobahn-Visier</h3>
-                <span class="px-2 py-0.5 bg-red-900/30 text-red-500 text-[8px] rounded-full border border-red-500/30">LIVE-FEED</span>
-            </div>
-            
+            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest flex justify-between">
+                <span>A2 Live-Cams</span>
+                <span class="text-blue-500 text-[8px]" x-text="'Refresh: ' + refreshKey"></span>
+            </h3>
             <div class="grid gap-4">
                 <template x-for="cam in currentCams" :key="cam.url">
-                    <div class="rounded-[1.5rem] overflow-hidden border border-slate-800 bg-black aspect-video relative group ring-1 ring-white/5">
-                        <img :src="cam.url + '?v=' + refreshKey" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-all duration-700 grayscale-[20%] group-hover:grayscale-0">
-                        <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black via-black/40 to-transparent">
-                            <span class="text-[10px] font-mono font-bold text-white/90" x-text="cam.label"></span>
+                    <div class="rounded-2xl overflow-hidden border border-slate-800 bg-black aspect-video relative group">
+                        <img :src="cam.url + '?v=' + refreshKey" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition duration-700 grayscale-[30%] group-hover:grayscale-0">
+                        <div class="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
+                            <span class="text-[10px] font-bold tracking-tight" x-text="cam.label"></span>
                         </div>
                     </div>
                 </template>
@@ -84,88 +86,104 @@
         function commuteApp() {
             return {
                 direction: 'H-BS',
+                loading: false,
                 travelTime: '--',
                 altTime: '--',
-                fuelE10: '1.74',
-                fuelDiesel: '1.62',
-                refreshKey: Date.now(),
-                recommendation: 'Verbindung wird aufgebaut...',
+                fuelE10: '1.75',
+                fuelDiesel: '1.64',
+                refreshKey: 0,
+                lastUpdate: '',
+                recommendation: 'Initialisiere Google SDK...',
                 altBetter: false,
 
                 cams: {
                     'H-BS': [
-                        { label: 'A2 Lehrte (Richtung Braunschweig)', url: 'https://www.vmz-niedersachsen.de/webcams/A2_Lehrte_Ost.jpg' },
-                        { label: 'A2 Hämelerwald (Richtung Braunschweig)', url: 'https://www.vmz-niedersachsen.de/webcams/A2_Haemelerwald.jpg' }
+                        { label: 'A2 Lehrte (Rtg. BS)', url: 'https://www.vmz-niedersachsen.de/webcams/A2_Lehrte_Ost.jpg' },
+                        { label: 'A2 Hämelerwald (Rtg. BS)', url: 'https://www.vmz-niedersachsen.de/webcams/A2_Haemelerwald.jpg' }
                     ],
                     'BS-H': [
-                        { label: 'A2 Braunschweig-Nord (Richtung Hannover)', url: 'https://www.vmz-niedersachsen.de/webcams/A2_BS_Nord.jpg' },
-                        { label: 'A2 Peine (Richtung Hannover)', url: 'https://www.vmz-niedersachsen.de/webcams/A2_Peine_Ost.jpg' }
+                        { label: 'A2 BS-Nord (Rtg. H)', url: 'https://www.vmz-niedersachsen.de/webcams/A2_BS_Nord.jpg' },
+                        { label: 'A2 Peine (Rtg. H)', url: 'https://www.vmz-niedersachsen.de/webcams/A2_Peine_Ost.jpg' }
                     ]
                 },
 
                 init() {
-                    setTimeout(() => this.updateData(), 1000);
-                    setInterval(() => this.updateData(), 300000); // 5 Min Sync
+                    // Warte bis SDK vollständig geladen ist
+                    const checkGoogle = setInterval(() => {
+                        if (typeof google !== 'undefined' && google.maps) {
+                            clearInterval(checkGoogle);
+                            this.updateAll();
+                        }
+                    }, 500);
+                    
+                    setInterval(() => this.updateAll(), 300000); // 5 Min Auto-Update
                 },
 
                 setDirection(dir) {
                     this.direction = dir;
-                    this.updateData();
+                    this.updateAll();
                 },
 
                 get currentCams() { return this.cams[this.direction]; },
-                get statusColor() { return this.travelTime > 58 ? 'bg-red-500' : (this.travelTime > 48 ? 'bg-orange-500' : 'bg-blue-500'); },
-                get statusText() { return this.travelTime > 58 ? 'text-red-500' : (this.travelTime > 48 ? 'text-orange-500' : 'text-white'); },
+                get statusColor() { return this.travelTime > 55 ? 'bg-red-500' : (this.travelTime > 48 ? 'bg-orange-500' : 'bg-green-500'); },
+                get statusText() { return this.travelTime > 55 ? 'text-red-500' : (this.travelTime > 48 ? 'text-orange-500' : 'text-white'); },
 
-                async updateData() {
-                    if (typeof google === 'undefined') {
-                        this.recommendation = "Google Maps konnte nicht geladen werden.";
-                        return;
-                    }
-
+                async updateAll() {
+                    this.loading = true;
                     this.refreshKey = Date.now();
+                    this.lastUpdate = 'Update: ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    
+                    await this.getGoogleData();
+                    this.loading = false;
+                },
+
+                async getGoogleData() {
                     const service = new google.maps.DistanceMatrixService();
                     const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
                     const destination = this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
 
-                    // 1. A2 Hauptroute
+                    // 1. Hauptroute A2
                     service.getDistanceMatrix({
                         origins: [origin],
                         destinations: [destination],
-                        travelMode: 'DRIVING',
-                        drivingOptions: { departureTime: new Date(), trafficModel: 'bestguess' }
+                        travelMode: google.maps.TravelMode.DRIVING,
+                        drivingOptions: { departureTime: new Date(), trafficModel: google.maps.TrafficModel.BEST_GUESS }
                     }, (response, status) => {
-                        if (status === 'OK' && response.rows[0].elements[0].duration_in_traffic) {
-                            this.travelTime = Math.round(response.rows[0].elements[0].duration_in_traffic.value / 60);
+                        if (status === 'OK') {
+                            const res = response.rows[0].elements[0];
+                            if (res.duration_in_traffic) {
+                                this.travelTime = Math.round(res.duration_in_traffic.value / 60);
+                            } else {
+                                this.travelTime = Math.round(res.duration.value / 60);
+                                this.recommendation = "Hinweis: Keine Live-Verkehrsdaten (Billing prüfen).";
+                            }
+                        } else {
+                            this.recommendation = "Fehler: " + status;
                         }
                     });
 
-                    // 2. B65 Alternative (Autobahn vermeiden)
+                    // 2. Alternative B65 (Autobahn vermeiden)
                     service.getDistanceMatrix({
                         origins: [origin],
                         destinations: [destination],
-                        travelMode: 'DRIVING',
+                        travelMode: google.maps.TravelMode.DRIVING,
                         avoidHighways: true
                     }, (response, status) => {
                         if (status === 'OK') {
                             this.altTime = Math.round(response.rows[0].elements[0].duration.value / 60);
-                            this.altBetter = (this.altTime < this.travelTime - 3);
+                            this.altBetter = (this.altTime < this.travelTime - 2);
                             this.updateRecommendation();
                         }
                     });
-
-                    // 3. Simuliere Spritpreis-Update (Hier könnte eine Tankstellen-API eingebunden werden)
-                    this.fuelE10 = (1.70 + Math.random() * 0.1).toFixed(2);
-                    this.fuelDiesel = (1.58 + Math.random() * 0.1).toFixed(2);
                 },
 
                 updateRecommendation() {
                     if (this.altBetter) {
-                        this.recommendation = "🚨 A2-Stau! Über Sehnde/B65 sparst du ca. " + (this.travelTime - this.altTime) + " Min.";
+                        this.recommendation = "🚨 B65 nehmen! A2 aktuell deutlich langsamer.";
                     } else if (this.travelTime > 52) {
-                        this.recommendation = "Zähflüssiger Verkehr auf der A2. Bleib trotzdem auf der Autobahn.";
+                        this.recommendation = "Starker Verkehr auf A2, aber B65 lohnt noch nicht.";
                     } else {
-                        this.recommendation = "Freie Fahrt! Der Verkehr zwischen Hannover und BS ist stabil.";
+                        this.recommendation = "Freie Fahrt! Der Weg über die A2 ist optimal.";
                     }
                 }
             }
