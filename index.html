@@ -8,11 +8,9 @@
     <link rel="apple-touch-icon" href="/favicon.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28"></script>
-    
     <style>
         [x-cloak] { display: none !important; }
         .bg-app { background: radial-gradient(circle at top right, #1e293b, #020617); }
@@ -72,6 +70,27 @@
             </div>
         </div>
 
+        <div class="mb-6" x-show="trafficReports.length > 0" x-cloak>
+            <div class="flex items-center gap-2 mb-2 px-2">
+                <span class="animate-pulse text-red-500">●</span>
+                <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Verkehrsfunk</span>
+            </div>
+            <div class="bg-slate-900/80 border border-red-500/20 rounded-2xl p-4 space-y-3 shadow-lg backdrop-blur-sm">
+                <template x-for="msg in trafficReports">
+                    <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
+                        <span class="text-2xl" x-text="msg.icon"></span>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-red-400" x-text="msg.title"></span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="msg.source"></span>
+                            </div>
+                            <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="msg.desc"></p>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
         <div class="space-y-3 mb-6">
             <div class="px-2 flex justify-between items-center">
                 <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic">Günstigste Station: <span class="text-blue-400" x-text="bestStationName">--</span></span>
@@ -109,7 +128,8 @@
                 weatherCode: 0,
                 lastUpdate: '',
                 recommendation: 'Berechne Route...',
-                
+                trafficReports: [], // NEU: Liste für Meldungen
+
                 stations: {
                     'H-BS': ['51d4b466-a095-1aa0-e100-800054595775', '479c7205-f938-4e56-9e90-21a4f0013b5d', '83492751-247f-44a6-9762-b918731362e6'],
                     'BS-H': ['85871f39-67d4-42b7-8495-2079f89e4722', '2a884e1b-4e8a-49e0-8438-b7696417537e', '00060411-0001-4444-8888-000000000001']
@@ -122,7 +142,6 @@
                 },
 
                 init() { 
-                    // Warte bis Google Maps geladen ist
                     if (typeof google !== 'undefined') {
                         this.updateAll();
                     } else {
@@ -134,17 +153,17 @@
                     this.loading = true;
                     this.lastUpdate = 'Update: ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
                     try {
-                        await Promise.all([this.getWeather(), this.getFuelPrices(), this.getGoogleData()]);
-                    } catch (e) {
-                        console.error("Update Fehler:", e);
-                    }
+                        await Promise.all([
+                            this.getWeather(), 
+                            this.getFuelPrices(), 
+                            this.getGoogleData(),
+                            this.getTraffic() // NEU: Traffic laden
+                        ]);
+                    } catch (e) { console.error("Update Fehler:", e); }
                     this.loading = false;
                 },
 
-                setDirection(dir) { 
-                    this.direction = dir; 
-                    this.updateAll(); 
-                },
+                setDirection(dir) { this.direction = dir; this.updateAll(); },
 
                 async getWeather() {
                     try {
@@ -156,40 +175,32 @@
                     } catch(e) {}
                 },
 
-<div class="mb-6" x-show="trafficReports.length > 0" x-cloak>
-            <div class="flex items-center gap-2 mb-2 px-2">
-                <span class="animate-pulse text-red-500">●</span>
-                <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Verkehrsfunk (A2 & B65)</span>
-            </div>
-            <div class="bg-slate-900/80 border border-red-500/20 rounded-2xl p-4 space-y-3 shadow-lg backdrop-blur-sm">
-                <template x-for="msg in trafficReports">
-                    <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
-                        <span class="text-2xl" x-text="msg.icon"></span>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold text-red-400" x-text="msg.title"></span>
-                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="msg.source"></span>
-                            </div>
-                            <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="msg.desc"></p>
-                        </div>
-                    </div>
-                </template>
-            </div>
-        </div>
-                
                 async getFuelPrices() {
                     const ids = this.stations[this.direction].join(',');
                     try {
                         const res = await fetch(`/.netlify/functions/get-fuel?ids=${ids}`);
                         const data = await res.json();
-
                         if (data.status === 'ok' && data.best) {
                             this.fuelE10 = data.best.e10.toFixed(2);
                             this.fuelDiesel = data.best.diesel.toFixed(2);
                             this.bestStationName = "Günstigste: " + data.best.name;
                         }
+                    } catch (e) { this.bestStationName = "Preise aktuell nicht verfügbar"; }
+                },
+
+                // NEU: Traffic Funktion
+                async getTraffic() {
+                    try {
+                        const res = await fetch('/.netlify/functions/get-traffic');
+                        const data = await res.json();
+                        if (data.status === 'warning') {
+                            this.trafficReports = data.messages;
+                        } else {
+                            this.trafficReports = [];
+                        }
                     } catch (e) {
-                        this.bestStationName = "Preise aktuell nicht verfügbar";
+                        console.error("Verkehrsfunk Fehler:", e);
+                        this.trafficReports = [];
                     }
                 },
 
@@ -203,19 +214,15 @@
                     return new Promise((resolve) => {
                         service.getDistanceMatrix({
                             origins: [origin], destinations: [destination],
-                            travelMode: 'DRIVING', 
-                            // trafficModel entfernt, da 'best_guess' sowieso Standard ist!
-                            drivingOptions: { departureTime: new Date() }
+                            travelMode: 'DRIVING', drivingOptions: { departureTime: new Date() }
                         }, (res1, stat1) => {
                             if (stat1 === 'OK') {
                                 this.travelTime = Math.round(res1.rows[0].elements[0].duration_in_traffic.value / 60);
-                                
                                 service.getDistanceMatrix({
                                     origins: [origin], destinations: [destination],
                                     travelMode: 'DRIVING', avoidHighways: true
                                 }, (res2, stat2) => {
                                     if (stat2 === 'OK') this.altTime = Math.round(res2.rows[0].elements[0].duration.value / 60);
-
                                     service.getDistanceMatrix({
                                         origins: [origin], destinations: [waypoint], travelMode: 'DRIVING'
                                     }, (res3a, stat3a) => {
@@ -238,17 +245,14 @@
                 calculateBest() {
                     const t = parseInt(this.travelTime);
                     if (isNaN(t)) return;
-                    
                     const a = parseInt(this.altTime) || 999;
                     const s = parseInt(this.southTime) || 999;
-
                     const routes = [
                         { name: 'A2', time: t },
                         { name: 'B65', time: a },
                         { name: 'A39', time: s }
                     ];
                     const best = routes.reduce((prev, curr) => prev.time < curr.time ? prev : curr);
-
                     if (best.name === 'A2') {
                         this.recommendation = t <= 47 ? "✅ A2 ist frei. Gute Fahrt!" : "⚠️ A2 zäh, aber noch am schnellsten.";
                     } else {
