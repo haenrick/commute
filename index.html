@@ -156,6 +156,27 @@
                     } catch(e) {}
                 },
 
+<div class="mb-6" x-show="trafficReports.length > 0" x-cloak>
+            <div class="flex items-center gap-2 mb-2 px-2">
+                <span class="animate-pulse text-red-500">●</span>
+                <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Verkehrsfunk (A2 & B65)</span>
+            </div>
+            <div class="bg-slate-900/80 border border-red-500/20 rounded-2xl p-4 space-y-3 shadow-lg backdrop-blur-sm">
+                <template x-for="msg in trafficReports">
+                    <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
+                        <span class="text-2xl" x-text="msg.icon"></span>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-red-400" x-text="msg.title"></span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="msg.source"></span>
+                            </div>
+                            <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="msg.desc"></p>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+                
                 async getFuelPrices() {
                     const ids = this.stations[this.direction].join(',');
                     try {
