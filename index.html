@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CommuteSync Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28&libraries=geometry"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        .bg-app { background: radial-gradient(circle at top right, #1e293b, #020617); }
+    </style>
+</head>
+<body class="bg-app text-slate-200 min-h-screen font-sans" x-data="commuteApp()" x-init="init()">
+
+    <div class="max-w-md mx-auto p-6 pb-24">
+        <header class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-2xl font-black text-blue-500 tracking-tighter">COMMUTE<span class="text-white">SYNC</span></h1>
+                <p class="text-[10px] text-slate-500 font-mono" x-text="lastUpdate"></p>
+            </div>
+            <button @click="updateAll()" class="p-2 bg-slate-800 rounded-xl transition" :class="loading && 'animate-spin'">🔄</button>
+        </header>
+
+        <div class="flex p-1 bg-slate-900/80 rounded-2xl border border-slate-800 mb-6">
+            <button @click="setDirection('H-BS')" :class="direction === 'H-BS' ? 'bg-blue-600 text-white' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm">H → BS</button>
+            <button @click="setDirection('BS-H')" :class="direction === 'BS-H' ? 'bg-blue-600 text-white' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm">BS → H</button>
+        </div>
+
+        <div class="bg-slate-800/40 border border-slate-700 rounded-[2.5rem] p-8 mb-6 shadow-2xl relative">
+            <div :class="statusColor" class="absolute top-6 right-6 w-3 h-3 rounded-full animate-pulse shadow-lg"></div>
+            <p class="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-2">A2 Fahrzeit</p>
+            <div class="flex items-baseline gap-2">
+                <span class="text-7xl font-black tracking-tighter" :class="statusText" x-text="travelTime"></span>
+                <span class="text-xl text-slate-500 italic">min</span>
+            </div>
+            <div class="mt-8 space-y-4 text-xs">
+                <div class="flex justify-between"><span class="text-slate-400">Alt. B65:</span> <span class="font-bold" x-text="altTime + ' min'"></span></div>
+                <div class="p-3 bg-black/20 rounded-xl border border-white/5 text-blue-300" x-text="recommendation"></div>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <div class="px-2 flex justify-between items-center">
+                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">📍 <span x-text="fuelStation.name"></span></span>
+                <span x-show="loadingFuel" class="text-[10px] animate-pulse text-blue-500 italic">Lade Preise...</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+                    <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">E10</p>
+                    <p class="text-2xl font-black text-white" x-text="fuelE10 + ' €'"></p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+                    <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">Diesel</p>
+                    <p class="text-2xl font-black text-white" x-text="fuelDiesel + ' €'"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function commuteApp() {
+            return {
+                direction: 'H-BS',
+                loading: false,
+                loadingFuel: false,
+                travelTime: '--',
+                altTime: '--',
+                fuelE10: '--',
+                fuelDiesel: '--',
+                lastUpdate: '',
+                recommendation: 'Initialisiere...',
+                
+                // Konfiguration der Tankstellen (IDs von Tankerkönig)
+                stations: {
+                    'H-BS': { name: 'JET, Lehrte', id: '51d4b466-a095-1aa0-e100-800054595775' },
+                    'BS-H': { name: 'Shell, BS-Hamburger Str.', id: '85871f39-67d4-42b7-8495-2079f89e4722' }
+                },
+
+                get fuelStation() { return this.stations[this.direction]; },
+
+                init() {
+                    const checkGoogle = setInterval(() => {
+                        if (typeof google !== 'undefined' && google.maps) {
+                            clearInterval(checkGoogle);
+                            this.updateAll();
+                        }
+                    }, 500);
+                },
+
+                async updateAll() {
+                    this.loading = true;
+                    this.lastUpdate = 'Stand: ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    await Promise.all([this.getGoogleData(), this.getFuelPrices()]);
+                    this.loading = false;
+                },
+
+                setDirection(dir) {
+                    this.direction = dir;
+                    this.updateAll();
+                },
+
+                async getFuelPrices() {
+                    this.loadingFuel = true;
+                    try {
+                        const response = await fetch(`/.netlify/functions/get-fuel?id=${this.fuelStation.id}`);
+                        const data = await response.json();
+                        if (data.status === 'ok') {
+                            this.fuelE10 = data.station.e10.toFixed(2);
+                            this.fuelDiesel = data.station.diesel.toFixed(2);
+                        }
+                    } catch (e) { console.error("Fuel-Error", e); }
+                    this.loadingFuel = false;
+                },
+
+                // (Restliche Google Maps Logik bleibt identisch zum Vorherigen)
+                async getGoogleData() {
+                    const service = new google.maps.DistanceMatrixService();
+                    const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
+                    const destination = this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
+
+                    service.getDistanceMatrix({
+                        origins: [origin],
+                        destinations: [destination],
+                        travelMode: google.maps.TravelMode.DRIVING,
+                        drivingOptions: { departureTime: new Date(), trafficModel: google.maps.TrafficModel.BEST_GUESS }
+                    }, (response, status) => {
+                        if (status === 'OK') {
+                            const res = response.rows[0].elements[0];
+                            this.travelTime = res.duration_in_traffic ? Math.round(res.duration_in_traffic.value / 60) : Math.round(res.duration.value / 60);
+                        }
+                    });
+
+                    service.getDistanceMatrix({
+                        origins: [origin],
+                        destinations: [destination],
+                        travelMode: google.maps.TravelMode.DRIVING,
+                        avoidHighways: true
+                    }, (response, status) => {
+                        if (status === 'OK') {
+                            this.altTime = Math.round(response.rows[0].elements[0].duration.value / 60);
+                            this.updateRecommendation();
+                        }
+                    });
+                },
+
+                updateRecommendation() {
+                    const diff = this.travelTime - this.altTime;
+                    if (diff > 2) this.recommendation = "🚨 B65 nehmen! A2 ist dicht.";
+                    else if (this.travelTime > 50) this.recommendation = "Viel los auf A2, B65 beobachten.";
+                    else this.recommendation = "Freie Fahrt auf der A2!";
+                },
+
+                get statusColor() { return this.travelTime > 55 ? 'bg-red-500' : (this.travelTime > 48 ? 'bg-orange-500' : 'bg-green-500'); },
+                get statusText() { return this.travelTime > 55 ? 'text-red-500' : (this.travelTime > 48 ? 'text-orange-500' : 'text-white'); }
+            }
+        }
+    </script>
+</body>
+</html>
