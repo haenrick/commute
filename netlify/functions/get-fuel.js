@@ -1,6 +1,5 @@
 exports.handler = async (event) => {
     const ids = event.queryStringParameters.ids;
-    // Greift sicher auf den Key in Netlify zu:
     const apiKey = process.env.TK_API_KEY; 
 
     if (!ids || !apiKey) {
@@ -13,18 +12,24 @@ exports.handler = async (event) => {
         const data = await response.json();
 
         if (data.ok) {
-            // Wir suchen die günstigste aus der Liste
             const prices = data.prices;
             const idList = ids.split(',');
-            let best = null;
+            let bestStation = null;
             let minPrice = Infinity;
 
             idList.forEach(id => {
                 const s = prices[id];
-                if (s && s.status === 'open' && s.diesel < minPrice) {
+                // ÄNDERUNG: Wir prüfen NICHT mehr auf s.status === 'open'
+                // Damit du auch nachts Preise siehst!
+                if (s && s.diesel && s.diesel < minPrice) {
                     minPrice = s.diesel;
-                    best = {
-                        name: id.startsWith('51d4b') ? 'JET Lehrte' : 'Station', // Namen-Mapping
+                    bestStation = {
+                        // Wir fügen (Zu) hinzu, wenn sie eigentlich geschlossen ist
+                        name: (s.status === 'open' ? '' : '(Zu) ') + (
+                              id.startsWith('51d4b') ? 'JET Lehrte' : 
+                              id.startsWith('85871') ? 'JET BS Hamburger Str.' : 
+                              id.startsWith('479c7') ? 'HEM Lehrte' : 
+                              id.startsWith('2a884') ? 'HEM BS Celler Str.' : 'Station'),
                         diesel: s.diesel,
                         e10: s.e10
                     };
@@ -34,7 +39,7 @@ exports.handler = async (event) => {
             return {
                 statusCode: 200,
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ status: 'ok', best: best })
+                body: JSON.stringify({ status: 'ok', best: bestStation })
             };
         }
         throw new Error('API Fehler');
