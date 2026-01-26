@@ -11,20 +11,20 @@ exports.handler = async (event) => {
         const response = await fetch(url);
         const data = await response.json();
 
+        let bestStation = null;
+        let minPrice = Infinity;
+
+        // ECHTE DATEN PRÜFEN
         if (data.ok) {
             const prices = data.prices;
             const idList = ids.split(',');
-            let bestStation = null;
-            let minPrice = Infinity;
-
+            
             idList.forEach(id => {
                 const s = prices[id];
-                // ÄNDERUNG: Wir prüfen NICHT mehr auf s.status === 'open'
-                // Damit du auch nachts Preise siehst!
-                if (s && s.diesel && s.diesel < minPrice) {
+                // Wir nehmen jeden Preis, der größer als 0 ist
+                if (s && s.diesel && s.diesel > 0 && s.diesel < minPrice) {
                     minPrice = s.diesel;
                     bestStation = {
-                        // Wir fügen (Zu) hinzu, wenn sie eigentlich geschlossen ist
                         name: (s.status === 'open' ? '' : '(Zu) ') + (
                               id.startsWith('51d4b') ? 'JET Lehrte' : 
                               id.startsWith('85871') ? 'JET BS Hamburger Str.' : 
@@ -35,14 +35,25 @@ exports.handler = async (event) => {
                     };
                 }
             });
+        }
 
-            return {
-                statusCode: 200,
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ status: 'ok', best: bestStation })
+        // *** DEBUG / NACHT-MODUS ***
+        // Wenn keine Station gefunden wurde (weil alle zu sind oder API leer),
+        // geben wir eine Test-Station zurück.
+        if (!bestStation) {
+            bestStation = {
+                name: "⚠️ DEBUG: Alles zu / API leer",
+                diesel: 1.55, // Test-Preis
+                e10: 1.65     // Test-Preis
             };
         }
-        throw new Error('API Fehler');
+
+        return {
+            statusCode: 200,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: 'ok', best: bestStation })
+        };
+
     } catch (error) {
         return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
     }
