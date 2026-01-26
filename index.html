@@ -161,39 +161,50 @@
                     this.loadingFuel = false;
                 },
 
-                getGoogleData() {
-                    return new Promise((resolve) => {
-                        const service = new google.maps.DistanceMatrixService();
-                        const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
-                        const destination = this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
+                async getGoogleData() {
+    return new Promise((resolve) => {
+        const service = new google.maps.DistanceMatrixService();
+        const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
+        const destination = this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
 
-                        // A2 Abfrage
-                        service.getDistanceMatrix({
-                            origins: [origin], destinations: [destination],
-                            travelMode: 'DRIVING', drivingOptions: { departureTime: new Date(), trafficModel: 'best_guess' }
-                        }, (res, status) => {
-                            if (status === 'OK' && res.rows[0].elements[0].status === 'OK') {
-                                const data = res.rows[0].elements[0];
-                                this.travelTime = data.duration_in_traffic ? Math.round(data.duration_in_traffic.value / 60) : Math.round(data.duration.value / 60);
-                                
-                                // B65 Abfrage (innerhalb der ersten, um Reihenfolge zu sichern)
-                                service.getDistanceMatrix({
-                                    origins: [origin], destinations: [destination],
-                                    travelMode: 'DRIVING', avoidHighways: true
-                                }, (resAlt, statAlt) => {
-                                    if (statAlt === 'OK' && resAlt.rows[0].elements[0].status === 'OK') {
-                                        this.altTime = Math.round(resAlt.rows[0].elements[0].duration.value / 60);
-                                        // A39 Schätzung (Basis A2 + 12min)
-                                        this.southTime = this.travelTime + 12;
-                                        this.calculateBest();
-                                    }
-                                    resolve();
-                                });
-                            } else { resolve(); }
-                        });
-                    });
-                },
-
+        // WICHTIG: trafficModel muss 'BEST_GUESS' (groß) sein
+        service.getDistanceMatrix({
+            origins: [origin],
+            destinations: [destination],
+            travelMode: 'DRIVING',
+            drivingOptions: { 
+                departureTime: new Date(), 
+                trafficModel: google.maps.TrafficModel.BEST_GUESS 
+            }
+        }, (res, status) => {
+            if (status === 'OK' && res.rows[0].elements[0].status === 'OK') {
+                const data = res.rows[0].elements[0];
+                this.travelTime = data.duration_in_traffic ? Math.round(data.duration_in_traffic.value / 60) : Math.round(data.duration.value / 60);
+                
+                // B65 Abfrage
+                service.getDistanceMatrix({
+                    origins: [origin],
+                    destinations: [destination],
+                    travelMode: 'DRIVING',
+                    avoidHighways: true
+                }, (resAlt, statAlt) => {
+                    if (statAlt === 'OK' && resAlt.rows[0].elements[0].status === 'OK') {
+                        this.altTime = Math.round(resAlt.rows[0].elements[0].duration.value / 60);
+                        this.southTime = this.travelTime + 12;
+                        this.calculateBest();
+                    }
+                    resolve();
+                });
+            } else {
+                console.error("Google Matrix Error:", status);
+                this.recommendation = "Google API Fehler: " + status;
+                resolve();
+            }
+        });
+    });
+}
+                
+                
                 calculateBest() {
                     if (this.travelTime === '--') return;
                     const times = [
