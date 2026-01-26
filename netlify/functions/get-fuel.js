@@ -1,31 +1,54 @@
-exports.handler = async function(event, context) {
-    // API-Key aus den Netlify-Einstellungen
-    const API_KEY = process.env.TANKERKOENIG_API_KEY;
-    const stationId = event.queryStringParameters.id;
+const axios = require('axios');
 
-    if (!stationId) {
-        return { statusCode: 400, body: JSON.stringify({ error: "Station ID fehlt" }) };
+exports.handler = async (event) => {
+  const ids = event.queryStringParameters.ids; // Erwartet eine Liste von IDs, getrennt durch Komma
+  const apiKey = process.env.TANKERKOENIG_API_KEY;
+
+  if (!ids || !apiKey) {
+    return { 
+      statusCode: 400, 
+      body: JSON.stringify({ error: 'IDs oder API-Key fehlen' }) 
+    };
+  }
+
+  try {
+    // Tankerkönig Multi-Abfrage
+    const url = `https://creativecommons.tankerkoenig.de/json/prices.php?ids=${ids}&apikey=${apiKey}`;
+    const response = await axios.get(url);
+
+    if (response.data.ok) {
+      const prices = response.data.prices;
+      const idList = ids.split(',');
+      
+      let bestStation = null;
+      let minPrice = Infinity;
+
+      // Wir suchen die günstigste Station basierend auf Diesel (oder E10, falls gewünscht)
+      idList.forEach(id => {
+        const data = prices[id];
+        if (data && data.status === 'open' && data.diesel < minPrice) {
+          minPrice = data.diesel;
+          bestStation = {
+            id: id,
+            diesel: data.diesel,
+            e10: data.e10,
+            // Ein einfacher Name-Mapper, da die Preis-API keine Namen liefert
+            name: id.startsWith('51d4b') ? 'JET Lehrte' : 
+                  id.startsWith('85871') ? 'JET BS Hamburger Str.' : 
+                  id.startsWith('479c7') ? 'HEM Lehrte' : 
+                  id.startsWith('2a884') ? 'HEM BS Celler Str.' : 'Partner-Station'
+          };
+        }
+      });
+
+      return {
+        statusCode: 200,
+        body: JSON.stringify({ status: 'ok', best: bestStation })
+      };
     }
 
-    const url = `https://creativecommons.tankerkoenig.de/json/detail.php?id=${stationId}&apikey=${API_KEY}`;
-
-    try {
-        // Wir nutzen das eingebaute fetch (kein require nötig!)
-        const response = await fetch(url);
-        const data = await response.json();
-
-        return {
-            statusCode: 200,
-            headers: {
-                "Content-Type": "application/json",
-                "Access-Control-Allow-Origin": "*"
-            },
-            body: JSON.stringify(data)
-        };
-    } catch (error) {
-        return {
-            statusCode: 500,
-            body: JSON.stringify({ error: "Server-Fehler beim Abrufen der Preise" })
-        };
-    }
+    throw new Error('Tankerkönig API Fehler');
+  } catch (error) {
+    return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
+  }
 };
