@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CommuteSync Ultra</title>
     <link rel="icon" type="image/png" href="/favicon.png">
-
-<link rel="apple-touch-icon" href="/favicon.png">
-
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="/favicon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28"></script>
+    
     <style>
         [x-cloak] { display: none !important; }
         .bg-app { background: radial-gradient(circle at top right, #1e293b, #020617); }
@@ -95,151 +95,158 @@
 
     <script>
         function commuteApp() {
-    return {
-        direction: 'H-BS',
-        loading: false,
-        travelTime: '--',
-        altTime: '--',
-        southTime: '--',
-        fuelE10: '--',
-        fuelDiesel: '--',
-        bestStationName: '--',
-        temp: '--',
-        rainProb: '--',
-        weatherCode: 0,
-        lastUpdate: '',
-        recommendation: 'Berechne Route...',
-        
-        stations: {
-            'H-BS': ['51d4b466-a095-1aa0-e100-800054595775', '479c7205-f938-4e56-9e90-21a4f0013b5d', '83492751-247f-44a6-9762-b918731362e6'],
-            'BS-H': ['85871f39-67d4-42b7-8495-2079f89e4722', '2a884e1b-4e8a-49e0-8438-b7696417537e', '00060411-0001-4444-8888-000000000001']
-        },
+            return {
+                direction: 'H-BS',
+                loading: false,
+                travelTime: '--',
+                altTime: '--',
+                southTime: '--',
+                fuelE10: '--',
+                fuelDiesel: '--',
+                bestStationName: '--',
+                temp: '--',
+                rainProb: '--',
+                weatherCode: 0,
+                lastUpdate: '',
+                recommendation: 'Berechne Route...',
+                
+                stations: {
+                    'H-BS': ['51d4b466-a095-1aa0-e100-800054595775', '479c7205-f938-4e56-9e90-21a4f0013b5d', '83492751-247f-44a6-9762-b918731362e6'],
+                    'BS-H': ['85871f39-67d4-42b7-8495-2079f89e4722', '2a884e1b-4e8a-49e0-8438-b7696417537e', '00060411-0001-4444-8888-000000000001']
+                },
 
-        get weatherIcon() {
-            if (this.weatherCode === 0) return '☀️';
-            if (this.weatherCode < 4) return '⛅';
-            return '🌧️';
-        },
+                get weatherIcon() {
+                    if (this.weatherCode === 0) return '☀️';
+                    if (this.weatherCode < 4) return '⛅';
+                    return '🌧️';
+                },
 
-        init() { 
-            setTimeout(() => this.updateAll(), 500); 
-        },
+                init() { 
+                    // Warte bis Google Maps geladen ist
+                    if (typeof google !== 'undefined') {
+                        this.updateAll();
+                    } else {
+                        setTimeout(() => this.init(), 500);
+                    }
+                },
 
-        async updateAll() {
-            this.loading = true;
-            this.lastUpdate = 'Update: ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-            try {
-                await Promise.all([this.getWeather(), this.getFuelPrices(), this.getGoogleData()]);
-            } catch (e) {
-                console.error("Fehler beim Update:", e);
-            }
-            this.loading = false;
-        },
+                async updateAll() {
+                    this.loading = true;
+                    this.lastUpdate = 'Update: ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+                    try {
+                        await Promise.all([this.getWeather(), this.getFuelPrices(), this.getGoogleData()]);
+                    } catch (e) {
+                        console.error("Update Fehler:", e);
+                    }
+                    this.loading = false;
+                },
 
-        setDirection(dir) { 
-            this.direction = dir; 
-            this.updateAll(); 
-        },
+                setDirection(dir) { 
+                    this.direction = dir; 
+                    this.updateAll(); 
+                },
 
-        async getWeather() {
-            try {
-                const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.32&longitude=10.23&current=temperature_2m,weather_code&hourly=precipitation_probability&forecast_days=1');
-                const data = await res.json();
-                this.temp = Math.round(data.current.temperature_2m);
-                this.weatherCode = data.current.weather_code;
-                this.rainProb = data.hourly.precipitation_probability[new Date().getHours()];
-            } catch(e) { console.error("Wetter Fehler:", e); }
-        },
+                async getWeather() {
+                    try {
+                        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.32&longitude=10.23&current=temperature_2m,weather_code&hourly=precipitation_probability&forecast_days=1');
+                        const data = await res.json();
+                        this.temp = Math.round(data.current.temperature_2m);
+                        this.weatherCode = data.current.weather_code;
+                        this.rainProb = data.hourly.precipitation_probability[new Date().getHours()];
+                    } catch(e) {}
+                },
 
-        async getFuelPrices() {
-            const ids = this.stations[this.direction].join(',');
-            try {
-                const res = await fetch(`/.netlify/functions/get-fuel?ids=${ids}`);
-                if (!res.ok) throw new Error('Status: ' + res.status);
-                const data = await res.json();
-                if (data.status === 'ok' && data.best) {
-                    this.fuelE10 = data.best.e10.toFixed(2);
-                    this.fuelDiesel = data.best.diesel.toFixed(2);
-                    this.bestStationName = "Günstigste: " + data.best.name;
-                }
-            } catch (e) {
-                console.error("Sprit Fehler:", e);
-                this.bestStationName = "Preise nicht verfügbar";
-            }
-        },
+                async getFuelPrices() {
+                    const ids = this.stations[this.direction].join(',');
+                    try {
+                        const res = await fetch(`/.netlify/functions/get-fuel?ids=${ids}`);
+                        const data = await res.json();
 
-        async getGoogleData() {
-            if (typeof google === 'undefined') return;
-            const service = new google.maps.DistanceMatrixService();
-            const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
-            const destination = this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
-            const waypoint = 'Dreieck Salzgitter';
+                        if (data.status === 'ok' && data.best) {
+                            this.fuelE10 = data.best.e10.toFixed(2);
+                            this.fuelDiesel = data.best.diesel.toFixed(2);
+                            this.bestStationName = "Günstigste: " + data.best.name;
+                        }
+                    } catch (e) {
+                        this.bestStationName = "Preise aktuell nicht verfügbar";
+                    }
+                },
 
-            return new Promise((resolve) => {
-                service.getDistanceMatrix({
-                    origins: [origin], destinations: [destination],
-                    travelMode: 'DRIVING', drivingOptions: { departureTime: new Date(), trafficModel: 'BEST_GUESS' }
-                }, (res1, stat1) => {
-                    if (stat1 === 'OK') {
-                        this.travelTime = Math.round(res1.rows[0].elements[0].duration_in_traffic.value / 60);
-                        
+                async getGoogleData() {
+                    if (typeof google === 'undefined') return;
+                    const service = new google.maps.DistanceMatrixService();
+                    const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
+                    const destination = this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
+                    const waypoint = 'Dreieck Salzgitter';
+
+                    return new Promise((resolve) => {
                         service.getDistanceMatrix({
                             origins: [origin], destinations: [destination],
-                            travelMode: 'DRIVING', avoidHighways: true
-                        }, (res2, stat2) => {
-                            if (stat2 === 'OK') this.altTime = Math.round(res2.rows[0].elements[0].duration.value / 60);
-
-                            service.getDistanceMatrix({
-                                origins: [origin], destinations: [waypoint], travelMode: 'DRIVING'
-                            }, (res3a, stat3a) => {
+                            travelMode: 'DRIVING', 
+                            // trafficModel entfernt, da 'best_guess' sowieso Standard ist!
+                            drivingOptions: { departureTime: new Date() }
+                        }, (res1, stat1) => {
+                            if (stat1 === 'OK') {
+                                this.travelTime = Math.round(res1.rows[0].elements[0].duration_in_traffic.value / 60);
+                                
                                 service.getDistanceMatrix({
-                                    origins: [waypoint], destinations: [destination], travelMode: 'DRIVING'
-                                }, (res3b, stat3b) => {
-                                    if (stat3a === 'OK' && stat3b === 'OK') {
-                                        this.southTime = Math.round((res3a.rows[0].elements[0].duration.value + res3b.rows[0].elements[0].duration.value) / 60);
-                                    }
-                                    this.calculateBest();
-                                    resolve();
+                                    origins: [origin], destinations: [destination],
+                                    travelMode: 'DRIVING', avoidHighways: true
+                                }, (res2, stat2) => {
+                                    if (stat2 === 'OK') this.altTime = Math.round(res2.rows[0].elements[0].duration.value / 60);
+
+                                    service.getDistanceMatrix({
+                                        origins: [origin], destinations: [waypoint], travelMode: 'DRIVING'
+                                    }, (res3a, stat3a) => {
+                                        service.getDistanceMatrix({
+                                            origins: [waypoint], destinations: [destination], travelMode: 'DRIVING'
+                                        }, (res3b, stat3b) => {
+                                            if (stat3a === 'OK' && stat3b === 'OK') {
+                                                this.southTime = Math.round((res3a.rows[0].elements[0].duration.value + res3b.rows[0].elements[0].duration.value) / 60);
+                                            }
+                                            this.calculateBest();
+                                            resolve();
+                                        });
+                                    });
                                 });
-                            });
+                            } else resolve();
                         });
-                    } else resolve();
-                });
-            });
-        },
+                    });
+                },
 
-        calculateBest() {
-            const t = parseInt(this.travelTime);
-            if (isNaN(t)) return;
-            const a = parseInt(this.altTime) || 999;
-            const s = parseInt(this.southTime) || 999;
+                calculateBest() {
+                    const t = parseInt(this.travelTime);
+                    if (isNaN(t)) return;
+                    
+                    const a = parseInt(this.altTime) || 999;
+                    const s = parseInt(this.southTime) || 999;
 
-            const routes = [
-                { name: 'A2', time: t },
-                { name: 'B65', time: a },
-                { name: 'A39', time: s }
-            ];
-            const best = routes.reduce((prev, curr) => prev.time < curr.time ? prev : curr);
+                    const routes = [
+                        { name: 'A2', time: t },
+                        { name: 'B65', time: a },
+                        { name: 'A39', time: s }
+                    ];
+                    const best = routes.reduce((prev, curr) => prev.time < curr.time ? prev : curr);
 
-            if (best.name === 'A2') {
-                this.recommendation = t <= 47 ? "✅ A2 ist frei. Gute Fahrt!" : "⚠️ A2 zäh, aber noch am schnellsten.";
-            } else {
-                this.recommendation = `🚨 Nimm die ${best.name}! Ersparnis: ${t - best.time} Min.`;
+                    if (best.name === 'A2') {
+                        this.recommendation = t <= 47 ? "✅ A2 ist frei. Gute Fahrt!" : "⚠️ A2 zäh, aber noch am schnellsten.";
+                    } else {
+                        this.recommendation = `🚨 Nimm die ${best.name}! Ersparnis: ${t - best.time} Min.`;
+                    }
+                },
+
+                get statusColor() { 
+                    const t = parseInt(this.travelTime);
+                    if (isNaN(t)) return 'bg-slate-500';
+                    return t <= 47 ? 'bg-green-500' : (t <= 55 ? 'bg-orange-500' : 'bg-red-500');
+                },
+                get statusText() { 
+                    const t = parseInt(this.travelTime);
+                    if (isNaN(t)) return 'text-slate-500';
+                    return t <= 47 ? 'text-green-400' : (t <= 55 ? 'text-orange-400' : 'text-red-500');
+                }
             }
-        },
-
-        get statusColor() { 
-            const t = parseInt(this.travelTime);
-            if (isNaN(t)) return 'bg-slate-500';
-            return t <= 47 ? 'bg-green-500' : (t <= 55 ? 'bg-orange-500' : 'bg-red-500');
-        },
-        get statusText() { 
-            const t = parseInt(this.travelTime);
-            if (isNaN(t)) return 'text-slate-500';
-            return t <= 47 ? 'text-green-400' : (t <= 55 ? 'text-orange-400' : 'text-red-500');
         }
-    }
-}
     </script>
 </body>
 </html>
