@@ -198,9 +198,19 @@
                     else if (this.travelTime > 50) this.recommendation = "Viel los auf A2, B65 beobachten.";
                     else this.recommendation = "Freie Fahrt auf der A2!";
                 },
+get statusColor() { 
+    if (this.travelTime === '--') return 'bg-slate-500';
+    if (this.travelTime <= 47) return 'bg-green-500';  // Bis 47 Min: Alles im grünen Bereich
+    if (this.travelTime <= 55) return 'bg-orange-500'; // Bis 55 Min: Zähflüssig
+    return 'bg-red-500';                               // Ab 56 Min: Stau / Rote Karte
+},
 
-                get statusColor() { return this.travelTime > 55 ? 'bg-red-500' : (this.travelTime > 48 ? 'bg-orange-500' : 'bg-green-500'); },
-                get statusText() { return this.travelTime > 55 ? 'text-red-500' : (this.travelTime > 48 ? 'text-orange-500' : 'text-white'); }
+get statusText() { 
+    if (this.travelTime === '--') return 'text-slate-500';
+    if (this.travelTime <= 47) return 'text-green-400';
+    if (this.travelTime <= 55) return 'text-orange-400';
+    return 'text-red-500'; 
+}
             }
         }
     </script>
