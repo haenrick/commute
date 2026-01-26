@@ -178,7 +178,7 @@
             return new Promise((resolve) => {
                 service.getDistanceMatrix({
                     origins: [origin], destinations: [destination],
-                    travelMode: 'DRIVING', drivingOptions: { departureTime: new Date(), trafficModel: 'best_guess' }
+                    travelMode: 'DRIVING', drivingOptions: { departureTime: new Date(), trafficModel: 'BEST_GUESS' }
                 }, (res1, stat1) => {
                     if (stat1 === 'OK') {
                         this.travelTime = Math.round(res1.rows[0].elements[0].duration_in_traffic.value / 60);
