@@ -14,37 +14,48 @@ exports.handler = async (event) => {
         let bestStation = null;
         let minPrice = Infinity;
 
-        // ECHTE DATEN PRÜFEN
         if (data.ok) {
             const prices = data.prices;
             const idList = ids.split(',');
-            
+
+            // Wir suchen die beste Station
             idList.forEach(id => {
                 const s = prices[id];
-                // Wir nehmen jeden Preis, der größer als 0 ist
-                if (s && s.diesel && s.diesel > 0 && s.diesel < minPrice) {
-                    minPrice = s.diesel;
-                    bestStation = {
-                        name: (s.status === 'open' ? '' : '(Zu) ') + (
-                              id.startsWith('51d4b') ? 'JET Lehrte' : 
-                              id.startsWith('85871') ? 'JET BS Hamburger Str.' : 
-                              id.startsWith('479c7') ? 'HEM Lehrte' : 
-                              id.startsWith('2a884') ? 'HEM BS Celler Str.' : 'Station'),
-                        diesel: s.diesel,
-                        e10: s.e10
-                    };
+                
+                // Sicherheitscheck: Existiert die Station und hat sie einen Preis?
+                if (s && s.diesel) {
+                    // Logik: Wir bevorzugen offene Stationen. 
+                    // Aber wenn wir noch gar keine haben, nehmen wir auch eine geschlossene.
+                    // Oder wenn wir schon eine haben, nehmen wir eine günstigere.
+                    
+                    const isBetterPrice = s.diesel < minPrice;
+                    const isOpen = s.status === 'open';
+                    
+                    // Wenn wir noch gar nichts haben ODER der neue Preis besser ist
+                    if (!bestStation || isBetterPrice) {
+                         // Mapping der Namen
+                        const realName = id.startsWith('51d4b') ? 'JET Lehrte' : 
+                                         id.startsWith('85871') ? 'JET BS Hamburger Str.' : 
+                                         id.startsWith('479c7') ? 'HEM Lehrte' : 
+                                         id.startsWith('2a884') ? 'HEM BS Celler Str.' : 'Station';
+
+                        minPrice = s.diesel;
+                        bestStation = {
+                            name: isOpen ? realName : `(Zu) ${realName}`,
+                            diesel: s.diesel,
+                            e10: s.e10
+                        };
+                    }
                 }
             });
         }
 
-        // *** DEBUG / NACHT-MODUS ***
-        // Wenn keine Station gefunden wurde (weil alle zu sind oder API leer),
-        // geben wir eine Test-Station zurück.
+        // FALLBACK: Wenn wirklich gar keine Daten kamen (passiert nachts oft)
         if (!bestStation) {
             bestStation = {
-                name: "⚠️ DEBUG: Alles zu / API leer",
-                diesel: 1.55, // Test-Preis
-                e10: 1.65     // Test-Preis
+                name: "Alle geschlossen",
+                diesel: 0, 
+                e10: 0
             };
         }
 
