@@ -66,11 +66,11 @@
             </div>
         </div>
 
-        <div class="space-y-3 mb-6 text-white">
+        <div class="space-y-3 mb-6">
             <div class="px-2 flex justify-between items-center">
-                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic uppercase tracking-widest">Günstigste Station: <span class="text-blue-400" x-text="bestStationName">--</span></span>
+                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic">Günstigste Station: <span class="text-blue-400" x-text="bestStationName">--</span></span>
             </div>
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-2 gap-4 text-white">
                 <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
                     <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">E10</p>
                     <p class="text-2xl font-black text-white" x-text="fuelE10 + ' €'">-- €</p>
@@ -80,6 +80,10 @@
                     <p class="text-2xl font-black text-white" x-text="fuelDiesel + ' €'">-- €</p>
                 </div>
             </div>
+        </div>
+
+        <div class="rounded-3xl overflow-hidden border border-slate-800 h-48 w-full relative shadow-xl opacity-60">
+            <img :src="`https://maps.googleapis.com/maps/api/staticmap?center=52.34,10.15&zoom=10&size=500x400&maptype=roadmap&markers=color:blue%7Clabel:T%7C${direction === 'H-BS' ? '52.36,9.97' : '52.28,10.52'}&key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28`" class="w-full h-full object-cover">
         </div>
     </div>
 
@@ -153,7 +157,6 @@
                     const waypoint = 'Dreieck Salzgitter';
 
                     return new Promise((resolve) => {
-                        // 1. A2 Abfrage
                         service.getDistanceMatrix({
                             origins: [origin], destinations: [destination],
                             travelMode: 'DRIVING', drivingOptions: { departureTime: new Date(), trafficModel: google.maps.TrafficModel.BEST_GUESS }
@@ -161,21 +164,17 @@
                             if (stat1 === 'OK') {
                                 this.travelTime = Math.round(res1.rows[0].elements[0].duration_in_traffic.value / 60);
                                 
-                                // 2. B65 Abfrage
                                 service.getDistanceMatrix({
                                     origins: [origin], destinations: [destination],
                                     travelMode: 'DRIVING', avoidHighways: true
                                 }, (res2, stat2) => {
                                     if (stat2 === 'OK') this.altTime = Math.round(res2.rows[0].elements[0].duration.value / 60);
 
-                                    // 3. A39 (Zweiteilig berechnen, da Waypoints in Matrix nicht erlaubt)
                                     service.getDistanceMatrix({
-                                        origins: [origin], destinations: [waypoint],
-                                        travelMode: 'DRIVING'
+                                        origins: [origin], destinations: [waypoint], travelMode: 'DRIVING'
                                     }, (res3a, stat3a) => {
                                         service.getDistanceMatrix({
-                                            origins: [waypoint], destinations: [destination],
-                                            travelMode: 'DRIVING'
+                                            origins: [waypoint], destinations: [destination], travelMode: 'DRIVING'
                                         }, (res3b, stat3b) => {
                                             if (stat3a === 'OK' && stat3b === 'OK') {
                                                 this.southTime = Math.round((res3a.rows[0].elements[0].duration.value + res3b.rows[0].elements[0].duration.value) / 60);
