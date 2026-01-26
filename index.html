@@ -143,24 +143,18 @@
                 },
 
                 async getFuelPrices() {
-    const ids = this.stations[this.direction].join(',');
-    try {
-        const res = await fetch(`/.netlify/functions/get-fuel?ids=${ids}`);
-        if (!res.ok) throw new Error('Netlify Function Fehler: ' + res.status);
-        
-        const data = await res.json();
-        console.log("Tank-Daten empfangen:", data); // Check in der Konsole
-
-        if (data.status === 'ok' && data.best) {
-            this.fuelE10 = data.best.e10.toFixed(2);
-            this.fuelDiesel = data.best.diesel.toFixed(2);
-            this.bestStationName = "Günstigste: " + data.best.name;
-        }
-    } catch (e) {
-        console.error("Sprit-Fehler:", e);
-        this.bestStationName = "API Error: " + e.message;
-    }
-}
+                    const ids = this.stations[this.direction].join(',');
+                    try {
+                        const res = await fetch(`/.netlify/functions/get-fuel?ids=${ids}`);
+                        if (!res.ok) throw new Error();
+                        const data = await res.json();
+                        if (data.status === 'ok' && data.best) {
+                            this.fuelE10 = data.best.e10.toFixed(2);
+                            this.fuelDiesel = data.best.diesel.toFixed(2);
+                            this.bestStationName = data.best.name;
+                        }
+                    } catch (e) { this.bestStationName = "Warte auf API-Key..."; }
+                },
 
                 async getGoogleData() {
                     const service = new google.maps.DistanceMatrixService();
