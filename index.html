@@ -75,10 +75,10 @@
             </div>
         </div>
         
-       <div class="mt-6 rounded-2xl overflow-hidden border border-slate-800 h-32 w-full relative">
-    <img :src="`https://maps.googleapis.com/maps/api/staticmap?center=${direction === 'H-BS' ? '52.3621,9.9782' : '52.2883,10.5196'}&zoom=12&size=500x200&maptype=roadmap&markers=color:blue%7Clabel:T%7C${direction === 'H-BS' ? '52.3621,9.9782' : '52.2883,10.5196'}&key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28`" 
+       <div class="mt-6 rounded-2xl overflow-hidden border border-slate-800 h-48 w-full relative">
+    <img :src="`https://maps.googleapis.com/maps/api/staticmap?center=${direction === 'H-BS' ? '52.3621,9.9782' : '52.2883,10.5196'}&zoom=12&size=500x400&maptype=roadmap&markers=color:blue%7Clabel:T%7C${direction === 'H-BS' ? '52.3621,9.9782' : '52.2883,10.5196'}&key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28`" 
          class="w-full h-full object-cover opacity-80 hover:opacity-100 transition duration-500">
-    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-transparent to-transparent flex items-end p-3">
+    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-transparent to-transparent flex items-end p-4">
         <span class="text-[10px] font-bold text-slate-300 uppercase tracking-widest">Umgebung der Tankstelle</span>
     </div>
 </div>
