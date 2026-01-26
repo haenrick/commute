@@ -28,6 +28,23 @@
             <button @click="setDirection('BS-H')" :class="direction === 'BS-H' ? 'bg-blue-600 text-white' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm">BS → H</button>
         </div>
 
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="bg-slate-900/50 border border-slate-800 p-4 rounded-2xl flex items-center gap-3">
+                <span class="text-2xl" x-text="weatherIcon"></span>
+                <div>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase">A2 Wetter</p>
+                    <p class="text-lg font-bold text-white"><span x-text="temp">--</span>°C</p>
+                </div>
+            </div>
+            <div class="bg-slate-900/50 border border-slate-800 p-4 rounded-2xl flex items-center gap-3">
+                <span class="text-2xl">💧</span>
+                <div>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase">Regen</p>
+                    <p class="text-lg font-bold text-white"><span x-text="rainProb">--</span>%</p>
+                </div>
+            </div>
+        </div>
+
         <div class="bg-slate-800/40 border border-slate-700 rounded-[2.5rem] p-8 mb-6 shadow-2xl relative">
             <div :class="statusColor" class="absolute top-6 right-6 w-3 h-3 rounded-full animate-pulse shadow-lg"></div>
             <p class="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-2">A2 Fahrzeit</p>
@@ -44,7 +61,7 @@
         <div class="space-y-3">
             <div class="px-2 flex justify-between items-center">
                 <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">📍 <span x-text="fuelStation.name"></span></span>
-                <span x-show="loadingFuel" class="text-[10px] animate-pulse text-blue-500 italic">Lade Preise...</span>
+                <span x-show="loadingFuel" class="text-[10px] animate-pulse text-blue-500 italic text-[8px]">Updating...</span>
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
@@ -55,6 +72,14 @@
                     <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">Diesel</p>
                     <p class="text-2xl font-black text-white" x-text="fuelDiesel + ' €'"></p>
                 </div>
+            </div>
+        </div>
+        
+        <div class="mt-6 rounded-2xl overflow-hidden border border-slate-800 h-24 w-full relative">
+            <img :src="`https://maps.googleapis.com/maps/api/staticmap?center=${direction === 'H-BS' ? '52.3621,9.9782' : '52.2787,10.5212'}&zoom=14&size=450x150&maptype=roadmap&markers=color:blue%7C${direction === 'H-BS' ? '52.3621,9.9782' : '52.2787,10.5212'}&key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28`" 
+                 class="w-full h-full object-cover opacity-60">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 to-transparent flex items-end p-2">
+                <span class="text-[8px] font-bold text-slate-400 uppercase">Standort Tankstelle</span>
             </div>
         </div>
     </div>
@@ -69,16 +94,26 @@
                 altTime: '--',
                 fuelE10: '--',
                 fuelDiesel: '--',
+                temp: '--',
+                rainProb: '--',
+                weatherCode: 0,
                 lastUpdate: '',
                 recommendation: 'Initialisiere...',
                 
-                // Konfiguration der Tankstellen (IDs von Tankerkönig)
                 stations: {
                     'H-BS': { name: 'JET, Lehrte', id: '51d4b466-a095-1aa0-e100-800054595775' },
                     'BS-H': { name: 'Shell, BS-Hamburger Str.', id: '85871f39-67d4-42b7-8495-2079f89e4722' }
                 },
 
                 get fuelStation() { return this.stations[this.direction]; },
+                
+                get weatherIcon() {
+                    if (this.weatherCode === 0) return '☀️';
+                    if (this.weatherCode < 4) return '⛅';
+                    if (this.weatherCode < 60) return '☁️';
+                    if (this.weatherCode < 70) return '🌧️';
+                    return '❄️';
+                },
 
                 init() {
                     const checkGoogle = setInterval(() => {
@@ -92,13 +127,24 @@
                 async updateAll() {
                     this.loading = true;
                     this.lastUpdate = 'Stand: ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                    await Promise.all([this.getGoogleData(), this.getFuelPrices()]);
+                    await Promise.all([this.getGoogleData(), this.getFuelPrices(), this.getWeather()]);
                     this.loading = false;
                 },
 
                 setDirection(dir) {
                     this.direction = dir;
                     this.updateAll();
+                },
+
+                async getWeather() {
+                    try {
+                        // Abfrage für Peine (Mitte der Strecke)
+                        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.3204&longitude=10.2335&current=temperature_2m,weather_code&hourly=precipitation_probability&forecast_days=1');
+                        const data = await res.json();
+                        this.temp = Math.round(data.current.temperature_2m);
+                        this.weatherCode = data.current.weather_code;
+                        this.rainProb = data.hourly.precipitation_probability[new Date().getHours()];
+                    } catch (e) { console.error("Weather-Error", e); }
                 },
 
                 async getFuelPrices() {
@@ -114,7 +160,6 @@
                     this.loadingFuel = false;
                 },
 
-                // (Restliche Google Maps Logik bleibt identisch zum Vorherigen)
                 async getGoogleData() {
                     const service = new google.maps.DistanceMatrixService();
                     const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
