@@ -66,9 +66,9 @@
             </div>
         </div>
 
-        <div class="space-y-3 mb-6">
+        <div class="space-y-3 mb-6 text-white">
             <div class="px-2 flex justify-between items-center">
-                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic">Günstigste Station: <span class="text-blue-400" x-text="bestStationName">--</span></span>
+                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic uppercase tracking-widest">Günstigste Station: <span class="text-blue-400" x-text="bestStationName">--</span></span>
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
@@ -80,10 +80,6 @@
                     <p class="text-2xl font-black text-white" x-text="fuelDiesel + ' €'">-- €</p>
                 </div>
             </div>
-        </div>
-
-        <div class="rounded-3xl overflow-hidden border border-slate-800 h-48 w-full relative shadow-xl opacity-60">
-            <img :src="`https://maps.googleapis.com/maps/api/staticmap?center=52.34,10.15&zoom=10&size=500x400&maptype=roadmap&markers=color:blue%7Clabel:T%7C${direction === 'H-BS' ? '52.36,9.97' : '52.28,10.52'}&key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28`" class="w-full h-full object-cover">
         </div>
     </div>
 
@@ -105,8 +101,8 @@
                 recommendation: 'Berechne Route...',
                 
                 stations: {
-                    'H-BS': ['51d4b466-a095-1aa0-e100-800054595775', '479c7205-f938-4e56-9e90-21a4f0013b5d'],
-                    'BS-H': ['85871f39-67d4-42b7-8495-2079f89e4722', '2a884e1b-4e8a-49e0-8438-b7696417537e']
+                    'H-BS': ['51d4b466-a095-1aa0-e100-800054595775', '479c7205-f938-4e56-9e90-21a4f0013b5d', '83492751-247f-44a6-9762-b918731362e6'],
+                    'BS-H': ['85871f39-67d4-42b7-8495-2079f89e4722', '2a884e1b-4e8a-49e0-8438-b7696417537e', '00060411-0001-4444-8888-000000000001']
                 },
 
                 get weatherIcon() {
@@ -140,6 +136,7 @@
                     const ids = this.stations[this.direction].join(',');
                     try {
                         const res = await fetch(`/.netlify/functions/get-fuel?ids=${ids}`);
+                        if (!res.ok) throw new Error();
                         const data = await res.json();
                         if (data.status === 'ok' && data.best) {
                             this.fuelE10 = data.best.e10.toFixed(2);
@@ -153,6 +150,7 @@
                     const service = new google.maps.DistanceMatrixService();
                     const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
                     const destination = this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
+                    const waypoint = 'Dreieck Salzgitter';
 
                     return new Promise((resolve) => {
                         // 1. A2 Abfrage
@@ -170,14 +168,21 @@
                                 }, (res2, stat2) => {
                                     if (stat2 === 'OK') this.altTime = Math.round(res2.rows[0].elements[0].duration.value / 60);
 
-                                    // 3. A39 Abfrage via Salzgitter
+                                    // 3. A39 (Zweiteilig berechnen, da Waypoints in Matrix nicht erlaubt)
                                     service.getDistanceMatrix({
-                                        origins: [origin], destinations: [destination],
-                                        travelMode: 'DRIVING', waypoints: ['Dreieck Salzgitter']
-                                    }, (res3, stat3) => {
-                                        if (stat3 === 'OK') this.southTime = Math.round(res3.rows[0].elements[0].duration.value / 60);
-                                        this.calculateBest();
-                                        resolve();
+                                        origins: [origin], destinations: [waypoint],
+                                        travelMode: 'DRIVING'
+                                    }, (res3a, stat3a) => {
+                                        service.getDistanceMatrix({
+                                            origins: [waypoint], destinations: [destination],
+                                            travelMode: 'DRIVING'
+                                        }, (res3b, stat3b) => {
+                                            if (stat3a === 'OK' && stat3b === 'OK') {
+                                                this.southTime = Math.round((res3a.rows[0].elements[0].duration.value + res3b.rows[0].elements[0].duration.value) / 60);
+                                            }
+                                            this.calculateBest();
+                                            resolve();
+                                        });
                                     });
                                 });
                             } else resolve();
