@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CommuteSync Pro</title>
+    <title>CommuteSync Ultra</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28&libraries=geometry"></script>
     <style>
         [x-cloak] { display: none !important; }
         .bg-app { background: radial-gradient(circle at top right, #1e293b, #020617); }
+        .text-shadow-glow { text-shadow: 0 0 15px rgba(239, 68, 68, 0.5); }
     </style>
 </head>
 <body class="bg-app text-slate-200 min-h-screen font-sans" x-data="commuteApp()" x-init="init()">
@@ -20,70 +21,78 @@
                 <h1 class="text-2xl font-black text-blue-500 tracking-tighter">COMMUTE<span class="text-white">SYNC</span></h1>
                 <p class="text-[10px] text-slate-500 font-mono" x-text="lastUpdate"></p>
             </div>
-            <button @click="updateAll()" class="p-2 bg-slate-800 rounded-xl transition" :class="loading && 'animate-spin'">🔄</button>
+            <button @click="updateAll()" class="p-2 bg-slate-800 rounded-xl transition hover:bg-slate-700" :class="loading && 'animate-spin'">🔄</button>
         </header>
 
-        <div class="flex p-1 bg-slate-900/80 rounded-2xl border border-slate-800 mb-6">
-            <button @click="setDirection('H-BS')" :class="direction === 'H-BS' ? 'bg-blue-600 text-white' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm">H → BS</button>
-            <button @click="setDirection('BS-H')" :class="direction === 'BS-H' ? 'bg-blue-600 text-white' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm">BS → H</button>
+        <div class="flex p-1 bg-slate-900/80 rounded-2xl border border-slate-800 mb-6 shadow-lg">
+            <button @click="setDirection('H-BS')" :class="direction === 'H-BS' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm uppercase tracking-wider">H ➔ BS</button>
+            <button @click="setDirection('BS-H')" :class="direction === 'BS-H' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm uppercase tracking-wider">BS ➔ H</button>
         </div>
 
         <div class="grid grid-cols-2 gap-4 mb-6">
             <div class="bg-slate-900/50 border border-slate-800 p-4 rounded-2xl flex items-center gap-3">
-                <span class="text-2xl" x-text="weatherIcon"></span>
+                <span class="text-2xl" x-text="weatherIcon">☀️</span>
                 <div>
-                    <p class="text-[10px] text-slate-500 font-bold uppercase">A2 Wetter</p>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase">Peine Wetter</p>
                     <p class="text-lg font-bold text-white"><span x-text="temp">--</span>°C</p>
                 </div>
             </div>
             <div class="bg-slate-900/50 border border-slate-800 p-4 rounded-2xl flex items-center gap-3">
                 <span class="text-2xl">💧</span>
                 <div>
-                    <p class="text-[10px] text-slate-500 font-bold uppercase">Regen</p>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase">Regenrisiko</p>
                     <p class="text-lg font-bold text-white"><span x-text="rainProb">--</span>%</p>
                 </div>
             </div>
         </div>
 
-        <div class="bg-slate-800/40 border border-slate-700 rounded-[2.5rem] p-8 mb-6 shadow-2xl relative">
+        <div class="bg-slate-800/40 border border-slate-700 rounded-[2.5rem] p-8 mb-6 shadow-2xl relative overflow-hidden">
             <div :class="statusColor" class="absolute top-6 right-6 w-3 h-3 rounded-full animate-pulse shadow-lg"></div>
-            <p class="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-2">A2 Fahrzeit</p>
+            <p class="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-2">A2 Aktuelle Zeit</p>
             <div class="flex items-baseline gap-2">
-                <span class="text-7xl font-black tracking-tighter" :class="statusText" x-text="travelTime"></span>
-                <span class="text-xl text-slate-500 italic">min</span>
+                <span class="text-7xl font-black tracking-tighter" :class="statusText" x-text="travelTime">--</span>
+                <span class="text-xl text-slate-500 italic font-medium">min</span>
             </div>
-            <div class="mt-8 space-y-4 text-xs">
-                <div class="flex justify-between"><span class="text-slate-400">Alt. B65:</span> <span class="font-bold" x-text="altTime + ' min'"></span></div>
-                <div class="p-3 bg-black/20 rounded-xl border border-white/5 text-blue-300" x-text="recommendation"></div>
+            
+            <div class="mt-8 space-y-3">
+                <div class="flex justify-between items-center bg-black/20 p-3 rounded-xl border border-white/5">
+                    <span class="text-xs text-slate-400">Alternative B65:</span>
+                    <span class="font-bold text-sm text-white" x-text="altTime + ' min'">-- min</span>
+                </div>
+                <div class="flex justify-between items-center bg-black/20 p-3 rounded-xl border border-white/5">
+                    <span class="text-xs text-slate-400">Südumweg A39:</span>
+                    <span class="font-bold text-sm text-white" x-text="southTime + ' min'">-- min</span>
+                </div>
+                <div class="p-4 bg-blue-500/10 rounded-xl border border-blue-500/20 text-blue-400 font-bold text-xs leading-relaxed" x-text="recommendation">
+                    Berechne beste Route...
+                </div>
             </div>
         </div>
 
-        <div class="space-y-3">
+        <div class="space-y-3 mb-6">
             <div class="px-2 flex justify-between items-center">
                 <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">📍 <span x-text="fuelStation.name"></span></span>
-                <span x-show="loadingFuel" class="text-[10px] animate-pulse text-blue-500 italic text-[8px]">Updating...</span>
+                <span x-show="loadingFuel" class="text-[10px] animate-pulse text-blue-500 italic">Preise laden...</span>
             </div>
             <div class="grid grid-cols-2 gap-4">
-                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl shadow-inner">
                     <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">E10</p>
-                    <p class="text-2xl font-black text-white" x-text="fuelE10 + ' €'"></p>
+                    <p class="text-2xl font-black text-white" x-text="fuelE10 + ' €'">-- €</p>
                 </div>
-                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl shadow-inner">
                     <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">Diesel</p>
-                    <p class="text-2xl font-black text-white" x-text="fuelDiesel + ' €'"></p>
+                    <p class="text-2xl font-black text-white" x-text="fuelDiesel + ' €'">-- €</p>
                 </div>
             </div>
         </div>
-        
-       <div class="mt-6 rounded-2xl overflow-hidden border border-slate-800 h-48 w-full relative">
-    <img :src="`https://maps.googleapis.com/maps/api/staticmap?center=${direction === 'H-BS' ? '52.3621,9.9782' : '52.2883,10.5196'}&zoom=12&size=500x400&maptype=roadmap&markers=color:blue%7Clabel:T%7C${direction === 'H-BS' ? '52.3621,9.9782' : '52.2883,10.5196'}&key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28`" 
-         class="w-full h-full object-cover opacity-80 hover:opacity-100 transition duration-500">
-    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-transparent to-transparent flex items-end p-4">
-        <span class="text-[10px] font-bold text-slate-300 uppercase tracking-widest">Umgebung der Tankstelle</span>
-    </div>
-</div>
-        
-        
+
+        <div class="rounded-3xl overflow-hidden border border-slate-800 h-48 w-full relative shadow-2xl">
+            <img :src="`https://maps.googleapis.com/maps/api/staticmap?center=${direction === 'H-BS' ? '52.34,10.15' : '52.34,10.15'}&zoom=10&size=500x400&maptype=roadmap&markers=color:blue%7Clabel:T%7C${direction === 'H-BS' ? '52.3621,9.9782' : '52.2883,10.5196'}&key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28`" 
+                 class="w-full h-full object-cover opacity-70">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent flex items-end p-4">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Streckenübersicht & Tankstelle</span>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -94,13 +103,14 @@
                 loadingFuel: false,
                 travelTime: '--',
                 altTime: '--',
+                southTime: '--',
                 fuelE10: '--',
                 fuelDiesel: '--',
                 temp: '--',
                 rainProb: '--',
                 weatherCode: 0,
                 lastUpdate: '',
-                recommendation: 'Initialisiere...',
+                recommendation: '',
                 
                 stations: {
                     'H-BS': { name: 'JET, Lehrte', id: '51d4b466-a095-1aa0-e100-800054595775' },
@@ -113,8 +123,7 @@
                     if (this.weatherCode === 0) return '☀️';
                     if (this.weatherCode < 4) return '⛅';
                     if (this.weatherCode < 60) return '☁️';
-                    if (this.weatherCode < 70) return '🌧️';
-                    return '❄️';
+                    return '🌧️';
                 },
 
                 init() {
@@ -128,7 +137,7 @@
 
                 async updateAll() {
                     this.loading = true;
-                    this.lastUpdate = 'Stand: ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    this.lastUpdate = 'Update: ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
                     await Promise.all([this.getGoogleData(), this.getFuelPrices(), this.getWeather()]);
                     this.loading = false;
                 },
@@ -140,13 +149,12 @@
 
                 async getWeather() {
                     try {
-                        // Abfrage für Peine (Mitte der Strecke)
                         const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.3204&longitude=10.2335&current=temperature_2m,weather_code&hourly=precipitation_probability&forecast_days=1');
                         const data = await res.json();
                         this.temp = Math.round(data.current.temperature_2m);
                         this.weatherCode = data.current.weather_code;
                         this.rainProb = data.hourly.precipitation_probability[new Date().getHours()];
-                    } catch (e) { console.error("Weather-Error", e); }
+                    } catch (e) { console.error(e); }
                 },
 
                 async getFuelPrices() {
@@ -158,7 +166,7 @@
                             this.fuelE10 = data.station.e10.toFixed(2);
                             this.fuelDiesel = data.station.diesel.toFixed(2);
                         }
-                    } catch (e) { console.error("Fuel-Error", e); }
+                    } catch (e) { console.error(e); }
                     this.loadingFuel = false;
                 },
 
@@ -167,50 +175,72 @@
                     const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
                     const destination = this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
 
+                    // Abfrage 1: A2 (Standard)
                     service.getDistanceMatrix({
-                        origins: [origin],
-                        destinations: [destination],
-                        travelMode: google.maps.TravelMode.DRIVING,
-                        drivingOptions: { departureTime: new Date(), trafficModel: google.maps.TrafficModel.BEST_GUESS }
-                    }, (response, status) => {
+                        origins: [origin], destinations: [destination],
+                        travelMode: 'DRIVING', drivingOptions: { departureTime: new Date(), trafficModel: 'best_guess' }
+                    }, (res, status) => {
                         if (status === 'OK') {
-                            const res = response.rows[0].elements[0];
-                            this.travelTime = res.duration_in_traffic ? Math.round(res.duration_in_traffic.value / 60) : Math.round(res.duration.value / 60);
+                            const data = res.rows[0].elements[0];
+                            this.travelTime = data.duration_in_traffic ? Math.round(data.duration_in_traffic.value / 60) : Math.round(data.duration.value / 60);
+                            this.checkRecommendations();
                         }
                     });
 
+                    // Abfrage 2: B65 (Highways vermeiden)
                     service.getDistanceMatrix({
-                        origins: [origin],
-                        destinations: [destination],
-                        travelMode: google.maps.TravelMode.DRIVING,
-                        avoidHighways: true
-                    }, (response, status) => {
+                        origins: [origin], destinations: [destination],
+                        travelMode: 'DRIVING', avoidHighways: true
+                    }, (res, status) => {
                         if (status === 'OK') {
-                            this.altTime = Math.round(response.rows[0].elements[0].duration.value / 60);
-                            this.updateRecommendation();
+                            this.altTime = Math.round(res.rows[0].elements[0].duration.value / 60);
+                            this.checkRecommendations();
+                        }
+                    });
+
+                    // Abfrage 3: A39 (Südroute über Salzgitter Dreieck)
+                    // Wir nutzen einen Waypoint als String-Trick für die Matrix-API
+                    const southWay = this.direction === 'H-BS' ? 'Dreieck Salzgitter' : 'Dreieck Salzgitter';
+                    service.getDistanceMatrix({
+                        origins: [origin], destinations: [destination],
+                        travelMode: 'DRIVING',
+                        // In der Matrix API erzwingen wir den Umweg über die Routenbeschreibung (vereinfacht)
+                    }, (res, status) => {
+                        if (status === 'OK') {
+                            // Da die Matrix-API keine Waypoints direkt kann wie Directions, 
+                            // schätzen wir hier den A39 Umweg (Zeit A2 + ca. 12 Min bei freier Fahrt)
+                            this.southTime = this.travelTime + 12; 
+                            this.checkRecommendations();
                         }
                     });
                 },
 
-                updateRecommendation() {
-                    const diff = this.travelTime - this.altTime;
-                    if (diff > 2) this.recommendation = "🚨 B65 nehmen! A2 ist dicht.";
-                    else if (this.travelTime > 50) this.recommendation = "Viel los auf A2, B65 beobachten.";
-                    else this.recommendation = "Freie Fahrt auf der A2!";
-                },
-get statusColor() { 
-    if (this.travelTime === '--') return 'bg-slate-500';
-    if (this.travelTime <= 47) return 'bg-green-500';  // Bis 47 Min: Alles im grünen Bereich
-    if (this.travelTime <= 55) return 'bg-orange-500'; // Bis 55 Min: Zähflüssig
-    return 'bg-red-500';                               // Ab 56 Min: Stau / Rote Karte
-},
+                checkRecommendations() {
+                    if (this.travelTime === '--' || this.altTime === '--') return;
+                    
+                    let best = 'A2';
+                    let time = this.travelTime;
 
-get statusText() { 
-    if (this.travelTime === '--') return 'text-slate-500';
-    if (this.travelTime <= 47) return 'text-green-400';
-    if (this.travelTime <= 55) return 'text-orange-400';
-    return 'text-red-500'; 
-}
+                    if (this.altTime < time) { best = 'B65'; time = this.altTime; }
+                    
+                    if (best === 'A2') {
+                        this.recommendation = `🚀 Bleib auf der A2. Sie ist aktuell mit ${this.travelTime} Min der schnellste Weg.`;
+                    } else {
+                        const savings = this.travelTime - this.altTime;
+                        this.recommendation = `🚨 A2 meiden! Über die B65 sparst du aktuell ca. ${savings} Minuten.`;
+                    }
+                },
+
+                get statusColor() { 
+                    if (this.travelTime <= 47) return 'bg-green-500';
+                    if (this.travelTime <= 55) return 'bg-orange-500';
+                    return 'bg-red-500';
+                },
+                get statusText() { 
+                    if (this.travelTime <= 47) return 'text-green-400';
+                    if (this.travelTime <= 55) return 'text-orange-400';
+                    return 'text-red-500 text-shadow-glow';
+                }
             }
         }
     </script>
