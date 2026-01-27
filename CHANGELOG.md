@@ -11,6 +11,11 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - **Google Maps Integration:** Ein Klick öffnet sofort die Route (Navigation) zur exakten Position der Tankstelle.
 - **Backend Upgrade:** Die API liefert nun exakte Geokoordinaten (`lat`/`lng`) statt nur Adressen.
 
+#### A2 Korridor Scan (Intelligente Suche)
+- **Mehrfach-Suche:** Statt nur an einem Ort sucht die App nun an 4 strategischen Punkten entlang der Route (Hannover City, Lehrte, Peine, Braunschweig).
+- **Parallele Abfrage:** Alle Punkte werden gleichzeitig abgefragt, um Wartezeiten zu minimieren.
+- **Bester Preis:** Aus knapp 100 möglichen Tankstellen wird automatisch die günstigste herausgefiltert.
+
 #### Dynamische Karten-Vorschau
 - **Auto-Zoom:** Sobald eine günstige Tankstelle gefunden wird, zoomt die Karte automatisch auf deren Standort (Level 13).
 - **Visueller Marker:** Ein roter Pin markiert die genaue Lage der Station auf der Karte.
