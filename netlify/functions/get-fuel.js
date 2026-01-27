@@ -10,10 +10,11 @@ exports.handler = async (event) => {
 
     // Koordinaten etwas zentrierter setzen
     if (direction === 'BS-H') {
-        // Braunschweig Zentrum/West
-        lat = 52.26;
-        lng = 10.51;
-        regionName = "Braunschweig";
+        // Südroute: Wir suchen primär um Hildesheim (A7/A39 Schnittstelle)
+        // statt nur in Braunschweig West. Das deckt die Route besser ab.
+        lat = 52.15; // Hildesheim Höhe
+        lng = 9.95;
+        regionName = "Hildesheim (Südroute)";
     } else {
         // Lehrte Zentrum (besser als A2 Hämelerwald)
         lat = 52.37;
