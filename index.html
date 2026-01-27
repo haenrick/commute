@@ -175,17 +175,29 @@
                     } catch(e) {}
                 },
 
-                async getFuelPrices() {
-                    const ids = this.stations[this.direction].join(',');
+               async getFuelPrices() {
+                    // Wir brauchen keine IDs mehr sammeln!
+                    // Wir senden einfach die aktuelle Richtung an das Backend.
                     try {
-                        const res = await fetch(`/.netlify/functions/get-fuel?ids=${ids}`);
+                        const res = await fetch(`/.netlify/functions/get-fuel?dir=${this.direction}`);
                         const data = await res.json();
+                        
+                        // Prüfen ob 'best' existiert UND ob Preise Zahlen sind
                         if (data.status === 'ok' && data.best) {
-                            this.fuelE10 = data.best.e10.toFixed(2);
-                            this.fuelDiesel = data.best.diesel.toFixed(2);
-                            this.bestStationName = "Günstigste: " + data.best.name;
+                            // Name setzen
+                            this.bestStationName = data.best.name;
+
+                            // Preise formatieren (Sicherstellen, dass es Zahlen sind)
+                            const d = parseFloat(data.best.diesel);
+                            const e = parseFloat(data.best.e10);
+
+                            this.fuelDiesel = (d > 0) ? d.toFixed(2) : '--';
+                            this.fuelE10 = (e > 0) ? e.toFixed(2) : '--';
                         }
-                    } catch (e) { this.bestStationName = "Preise aktuell nicht verfügbar"; }
+                    } catch (e) {
+                        console.error("Sprit Fehler:", e);
+                        this.bestStationName = "Fehler beim Laden";
+                    }
                 },
 
                 // NEU: Traffic Funktion
