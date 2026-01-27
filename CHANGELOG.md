@@ -8,8 +8,8 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 
 #### Intelligente Tank-Infos
 - **Umweg-Rechner:** Die App zeigt nun an, wie viel Zeit der Umweg zur günstigsten Tankstelle kostet (z.B. "Du brauchst ca. 6 Min. für den Umweg, sparst aber bares Geld!").
-- **Südroute Optimierung:** Für die Rückfahrt (BS -> H) wird nun intelligent im Raum Hildesheim gesucht, um die A39/A7 Route optimal abzudecken.
-- **Fokus auf Stabilität:** Um API-Fehler zu vermeiden, nutzen wir wieder die bewährte Single-Point-Suche (statt Korridor-Scan), aber mit intelligenterer Datenaufbereitung (Umweg-Info).
+- **Südroute Anzeige:** Die Fahrzeit-Berechnung für die Südroute (A39/A7) wurde präzisiert (Wegpunkt: Hildesheim).
+- **Fokus auf Stabilität:** Um API-Fehler zu vermeiden, nutzen wir eine robuste Single-Point-Suche mit **10 km Radius**.
 - **Navigation zur günstigsten Tankstelle:** Klickbare Empfehlung mit direkter Google Maps Route.
 - **Backend Upgrade:** Robustere API-Anbindung (User-Agent, Fehlerbehandlung).
 
