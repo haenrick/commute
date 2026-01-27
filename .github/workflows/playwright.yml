@@ -6,6 +6,7 @@ on:
 jobs:
   test:
     timeout-minutes: 60
+    # CRITICAL: Must use macos-latest to match local visual snapshots (fonts/rendering differ on Linux)
     runs-on: macos-latest
     steps:
     - uses: actions/checkout@v4
