@@ -35,18 +35,24 @@ exports.handler = async (event) => {
         ];
 
         // Alle Abfragen parallel starten (10km Radius für Überlappung)
+        // Alle Abfragen parallel starten (10km Radius für Überlappung)
         const requests = searchPoints.map(p =>
             fetch(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lng}&rad=10&sort=dist&type=all&apikey=${apiKey}`)
                 .then(res => res.json())
+                .catch(err => ({ ok: false, error: err.message }))
         );
 
-        const results = await Promise.all(requests);
+        const results = await Promise.allSettled(requests);
 
         // Alle Stationen in einen Array werfen
         let allStations = [];
-        results.forEach(data => {
-            if (data.ok && data.stations) {
-                allStations = allStations.concat(data.stations);
+        results.forEach(result => {
+            // Nur erfolgreiche Requests (fulfilled) betrachten
+            if (result.status === "fulfilled") {
+                const data = result.value;
+                if (data && (data.ok === true || data.ok === "true") && data.stations) {
+                    allStations = allStations.concat(data.stations);
+                }
             }
         });
 
