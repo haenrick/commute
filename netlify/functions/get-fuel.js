@@ -1,82 +1,66 @@
 exports.handler = async (event) => {
-    const ids = event.queryStringParameters.ids;
-    // .trim() entfernt versehentliche Leerzeichen am Key
-    const apiKey = process.env.TK_API_KEY ? process.env.TK_API_KEY.trim() : null; 
+    // Wir nehmen die IDs aus der URL und reinigen sie von Leerzeichen
+    let rawIds = event.queryStringParameters.ids || "";
+    // Entferne alle Leerzeichen und Zeilenumbrüche
+    const cleanIds = rawIds.replace(/\s/g, ''); 
+    
+    const apiKey = process.env.TK_API_KEY ? process.env.TK_API_KEY.trim() : null;
 
-    if (!ids || !apiKey) {
-        return { 
-            statusCode: 200, 
-            body: JSON.stringify({ 
-                status: 'ok', 
-                best: { name: "⚠️ FEHLER: Key fehlt in Netlify", diesel: 0, e10: 0 } 
-            }) 
-        };
+    if (!cleanIds || !apiKey) {
+        return { statusCode: 200, body: JSON.stringify({ status: 'ok', best: { name: "⚠️ Config fehlt", diesel: 0 } }) };
     }
 
     try {
-        const url = `https://creativecommons.tankerkoenig.de/json/prices.php?ids=${ids}&apikey=${apiKey}`;
+        const url = `https://creativecommons.tankerkoenig.de/json/prices.php?ids=${cleanIds}&apikey=${apiKey}`;
         const response = await fetch(url);
         const data = await response.json();
 
-        // 1. DER WICHTIGSTE CHECK: Hat Tankerkönig "Nein" gesagt?
         if (!data.ok) {
-            return {
-                statusCode: 200,
-                body: JSON.stringify({
-                    status: 'ok',
-                    best: { 
-                        // Wir schreiben den echten Fehler direkt in den Namen!
-                        name: "⚠️ API Sagt: " + data.message, 
-                        diesel: 0, 
-                        e10: 0 
-                    }
-                })
-            };
+            return { statusCode: 200, body: JSON.stringify({ status: 'ok', best: { name: "⚠️ API Error: " + data.message, diesel: 0 } }) };
         }
 
-        // 2. Daten verarbeiten
-        const prices = data.prices;
-        const idList = ids.split(',').map(id => id.trim()); // Leerzeichen entfernen!
+        // --- HIER IST DIE MAGIE ---
+        // Statt gezielt zu suchen, schauen wir uns einfach alles an, was zurückkam.
+        const returnedStations = Object.keys(data.prices); // Liste aller IDs, die die API gesendet hat
+        
         let bestStation = null;
         let minPrice = Infinity;
 
-        idList.forEach(id => {
-            const s = prices[id];
-            if (s) { // Existiert die ID in der Antwort?
-                // Wir nehmen ALLES was eine Zahl ist, egal ob offen oder zu
-                const dieselPrice = parseFloat(s.diesel); 
-                
-                // Debugging: Auch geschlossene Stationen mit Preisen akzeptieren
-                if (typeof s.diesel !== 'undefined') {
-                    if (dieselPrice < minPrice) {
-                        minPrice = dieselPrice;
-                        const isOpen = s.status === 'open';
-                        
-                        let realName = 'Station';
-                        if (id.startsWith('51d4b')) realName = 'JET Lehrte';
-                        else if (id.startsWith('85871')) realName = 'JET BS Ham. Str.';
-                        else if (id.startsWith('479c7')) realName = 'HEM Lehrte';
-                        else if (id.startsWith('2a884')) realName = 'HEM BS Celler Str.';
+        // Wir gehen durch jede Station, die die API kennt
+        returnedStations.forEach(id => {
+            const s = data.prices[id];
+            
+            // Preis sicher als Zahl lesen
+            const dieselPrice = parseFloat(s.diesel); 
+            const e10Price = parseFloat(s.e10);
 
-                        bestStation = {
-                            name: isOpen ? realName : `(Zu) ${realName}`,
-                            diesel: dieselPrice,
-                            e10: s.e10
-                        };
-                    }
-                }
+            // Prüfen ob Preis gültig (> 0) und besser als bisheriges Minimum
+            if (!isNaN(dieselPrice) && dieselPrice > 0 && dieselPrice < minPrice) {
+                minPrice = dieselPrice;
+                const isOpen = s.status === 'open';
+
+                // Namen zuordnen (wir prüfen nur Teile der ID, das ist sicherer)
+                let realName = 'Unbekannte Station';
+                if (id.includes('51d4b')) realName = 'JET Lehrte';
+                else if (id.includes('85871')) realName = 'JET BS Ham. Str.';
+                else if (id.includes('479c7')) realName = 'HEM Lehrte';
+                else if (id.includes('2a884')) realName = 'HEM BS Celler Str.';
+                else realName = 'Station ' + id.substring(0,4);
+
+                bestStation = {
+                    name: isOpen ? realName : `(Zu) ${realName}`,
+                    diesel: dieselPrice,
+                    e10: e10Price
+                };
             }
         });
 
-        // Fallback: Wenn IDs in der Liste waren, aber Tankerkönig sie nicht kennt
+        // Wenn immer noch nichts gefunden wurde (z.B. alle Preise fehlen)
         if (!bestStation) {
-            // Wir prüfen die erste ID, um zu sehen, was los ist
-            const firstID = idList[0];
-            const debugInfo = prices[firstID] ? "Daten da, aber Logik falsch" : "ID nicht in API-Antwort";
-            
+            // Debug: Wir zeigen an, wie viele Stationen die API zurückgab
             bestStation = {
-                name: "⚠️ " + debugInfo,
-                diesel: 0, 
+                name: `⚠️ Keine Preise (API lieferte ${returnedStations.length} Stationen)`,
+                diesel: 0,
                 e10: 0
             };
         }
@@ -88,12 +72,6 @@ exports.handler = async (event) => {
         };
 
     } catch (error) {
-        return { 
-            statusCode: 200, 
-            body: JSON.stringify({ 
-                status: 'ok', 
-                best: { name: "⚠️ Crash: " + error.message, diesel: 0, e10: 0 } 
-            }) 
-        };
+        return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
     }
 };
