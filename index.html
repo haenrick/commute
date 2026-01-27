@@ -136,8 +136,7 @@
         </div>
 
         <div class="rounded-3xl overflow-hidden border border-slate-800 h-48 w-full relative shadow-xl opacity-60">
-            <img :src="`https://maps.googleapis.com/maps/api/staticmap?center=52.34,10.15&zoom=10&size=500x400&maptype=roadmap&markers=color:blue%7Clabel:T%7C${direction === 'H-BS' ? '52.36,9.97' : '52.28,10.52'}&key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28`"
-                class="w-full h-full object-cover">
+            <img :src="mapUrl" class="w-full h-full object-cover">
         </div>
     </div>
 
@@ -170,6 +169,22 @@
                     if (this.weatherCode === 0) return '☀️';
                     if (this.weatherCode < 4) return '⛅';
                     return '🌧️';
+                },
+
+                get mapUrl() {
+                    const apiKey = 'AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28';
+                    const size = '500x400';
+
+                    if (this.bestStationLat && this.bestStationLng) {
+                        // Dynamic mode: Center on station, Zoom 13, Red Marker
+                        const center = `${this.bestStationLat},${this.bestStationLng}`;
+                        return `https://maps.googleapis.com/maps/api/staticmap?center=${center}&zoom=13&size=${size}&maptype=roadmap&markers=color:red%7Clabel:S%7C${center}&key=${apiKey}`;
+                    } else {
+                        // Default mode
+                        const center = '52.34,10.15';
+                        const marker = this.direction === 'H-BS' ? '52.36,9.97' : '52.28,10.52';
+                        return `https://maps.googleapis.com/maps/api/staticmap?center=${center}&zoom=10&size=${size}&maptype=roadmap&markers=color:blue%7Clabel:T%7C${marker}&key=${apiKey}`;
+                    }
                 },
 
                 init() {
