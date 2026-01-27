@@ -106,4 +106,9 @@ test.describe('Fuel Prices Feature', () => {
         });
     });
 
+    test('should display footer text', async ({ page }) => {
+        await page.goto(APP_URL);
+        await expect(page.locator('text=made with <3 4 u')).toBeVisible();
+    });
+
 });

@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [v0.4.0] - Unreleased
+
+### 💅 UI & Design
+- **Footer:** Ein dezenter "made with <3 4 u" Hinweis wurde hinzugefügt.
+
+## [v0.4.0] - Unreleased
+
 ## [v0.3.0] - 2026-01-27
 
 ### 🚀 Neue Features
