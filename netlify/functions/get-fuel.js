@@ -89,12 +89,26 @@ exports.handler = async (event) => {
                     // Wir bevorzugen offene, nehmen aber auch geschlossene (Fallback)
                     const isOpen = s.isOpen;
 
+                    // Dauer für Umweg berechnen (Hin- und Rückweg)
+                    // Heuristik: Distanz * 2 / 40km/h (Schnitt für Abfahrt/Stadt) * 60 Min
+                    const distFn = s.dist || 0; // Distanz vom Suchpunkt (der auf der Route liegt)
+                    const detourKm = distFn * 2;
+                    const detourMinutes = Math.ceil((detourKm / 40) * 60);
+
+                    let detourText = "";
+                    if (detourMinutes <= 2) {
+                        detourText = "Kein nennenswerter Umweg! ⚡️";
+                    } else {
+                        detourText = `Du brauchst ca. ${detourMinutes} Min. für den Umweg, sparst aber bares Geld! 💸`;
+                    }
+
                     bestStation = {
                         name: (isOpen ? "" : "(Zu) ") + s.brand + " " + s.place,
                         diesel: diesel,
                         e10: e10,
                         lat: s.lat,
-                        lng: s.lng
+                        lng: s.lng,
+                        detourInfo: detourText
                     };
                 }
             }
@@ -104,7 +118,8 @@ exports.handler = async (event) => {
             bestStation = {
                 name: `Keine Diesel-Preise (${uniqueStations.length} Stationen gef.)`,
                 diesel: 0,
-                e10: 0
+                e10: 0,
+                detourInfo: ""
             };
         }
 
