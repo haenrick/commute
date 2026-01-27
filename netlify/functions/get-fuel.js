@@ -22,47 +22,72 @@ exports.handler = async (event) => {
     }
 
     try {
-        // Radius auf 15km erhöht! type=all für maximale Trefferquote.
-        // User-Agent Header für Stabilität.
-        const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${lat}&lng=${lng}&rad=15&sort=dist&type=all&apikey=${apiKey}`;
+        // 1. Haupt-Suchpunkt (Route)
+        const points = [{ lat, lng }];
 
-        const response = await fetch(url, {
-            headers: { 'User-Agent': 'CommuteSync/0.3' }
-        });
+        // 2. Zusatz-Punkt: Hannover List (Walter-Flex-Str)
+        // 5km Radius ist genug für List/Nordstadt
+        points.push({ lat: 52.402, lng: 9.778, rad: 5 });
 
-        const text = await response.text();
+        let allStations = [];
+        let debugErrors = [];
 
-        if (!response.ok) {
-            return { statusCode: 200, body: JSON.stringify({ status: 'error', best: { name: `API Error ${response.status}`, diesel: 0 } }) };
+        // SEQUENTIELLE ABFRAGE (um Rate Limits zu vermeiden)
+        for (const p of points) {
+            try {
+                // Radius: Default 15km, oder spezifisch für den Punkt
+                const radius = p.rad || 15;
+                const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lng}&rad=${radius}&sort=dist&type=all&apikey=${apiKey}`;
+
+                const res = await fetch(url, {
+                    headers: { 'User-Agent': 'CommuteSync/0.3' }
+                });
+
+                const text = await res.text();
+
+                if (!res.ok) {
+                    debugErrors.push(`HTTP ${res.status}`);
+                    continue;
+                }
+
+                try {
+                    const json = JSON.parse(text);
+                    if (json.ok && json.stations) {
+                        allStations = allStations.concat(json.stations);
+                    } else {
+                        debugErrors.push(json.message || "API Error");
+                    }
+                } catch (e) {
+                    debugErrors.push("Invalid JSON");
+                }
+            } catch (err) {
+                debugErrors.push(err.message || "Fetch Error");
+            }
         }
 
-        let data;
-        try {
-            data = JSON.parse(text);
-        } catch (e) {
-            return { statusCode: 200, body: JSON.stringify({ status: 'error', best: { name: "API Error (Invalid JSON)", diesel: 0 } }) };
-        }
-
-        if (!data.ok) {
-            return { statusCode: 200, body: JSON.stringify({ status: 'error', best: { name: "API: " + data.message, diesel: 0 } }) };
-        }
+        // Deduplizierung basierend auf ID
+        const uniqueStations = Array.from(new Map(allStations.map(s => [s.id, s])).values());
 
         // Alle Stationen durchgehen
         let bestStation = null;
         let minPrice = Infinity;
 
-        // Falls die Liste leer ist, geben wir das direkt aus
-        if (!data.stations || data.stations.length === 0) {
+        // Falls die Liste leer ist
+        if (uniqueStations.length === 0) {
             return {
                 statusCode: 200,
                 body: JSON.stringify({
                     status: 'ok',
-                    best: { name: `0 Stationen in ${regionName} (Rad: 15km)`, diesel: 0, e10: 0 }
+                    best: {
+                        name: `Keine Stationen gefunden. (${debugErrors.join(", ")})`,
+                        diesel: 0,
+                        e10: 0
+                    }
                 })
             };
         }
 
-        data.stations.forEach(s => {
+        uniqueStations.forEach(s => {
             // ROBUSTE PREIS-ERKENNUNG
             // Wir wandeln alles in Zahlen um, egal was kommt
             const diesel = parseFloat(s.diesel);
