@@ -36,26 +36,34 @@ exports.handler = async (event) => {
 
         // Alle Abfragen parallel starten (10km Radius für Überlappung)
         // Alle Abfragen parallel starten (10km Radius für Überlappung)
-        const requests = searchPoints.map(p =>
-            fetch(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lng}&rad=10&sort=dist&type=all&apikey=${apiKey}`, {
-                headers: { 'User-Agent': 'CommuteSync/0.3' }
-            })
-                .then(async res => {
-                    const text = await res.text();
-                    // Check for HTTP errors or HTML content
-                    if (!res.ok) {
-                        throw new Error(`HTTP ${res.status}: ${text.substring(0, 100)}`);
-                    }
-                    try {
-                        return JSON.parse(text);
-                    } catch (e) {
-                        throw new Error(`Invalid JSON (Response: ${text.substring(0, 50)}...)`);
-                    }
-                })
-                .catch(err => ({ ok: false, error: err.message }))
-        );
+        // Alle Abfragen parallel starten (10km Radius für Überlappung)
+        // ACHTUNG: Parallele Abfragen führen zu "503 Rate Limit Exceeded".
+        // Daher schalten wir um auf SEQUENTIELLE Abfrage.
+        const results = [];
 
-        const results = await Promise.allSettled(requests);
+        for (const p of searchPoints) {
+            try {
+                // API-Key wird oben aus Env gelesen. 
+                const res = await fetch(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lng}&rad=10&sort=dist&type=all&apikey=${apiKey}`, {
+                    headers: { 'User-Agent': 'CommuteSync/0.3' }
+                });
+
+                const text = await res.text();
+
+                if (!res.ok) {
+                    results.push({ status: "rejected", reason: `HTTP ${res.status}: ${text.substring(0, 50)}` });
+                } else {
+                    try {
+                        const json = JSON.parse(text);
+                        results.push({ status: "fulfilled", value: json });
+                    } catch (e) {
+                        results.push({ status: "rejected", reason: "Invalid JSON" });
+                    }
+                }
+            } catch (err) {
+                results.push({ status: "rejected", reason: err.message || "Fetch Error" });
+            }
+        }
 
         // Alle Stationen in einen Array werfen
         let allStations = [];
