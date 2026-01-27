@@ -37,8 +37,21 @@ exports.handler = async (event) => {
         // Alle Abfragen parallel starten (10km Radius für Überlappung)
         // Alle Abfragen parallel starten (10km Radius für Überlappung)
         const requests = searchPoints.map(p =>
-            fetch(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lng}&rad=10&sort=dist&type=all&apikey=${apiKey}`)
-                .then(res => res.json())
+            fetch(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lng}&rad=10&sort=dist&type=all&apikey=${apiKey}`, {
+                headers: { 'User-Agent': 'CommuteSync/0.3' }
+            })
+                .then(async res => {
+                    const text = await res.text();
+                    // Check for HTTP errors or HTML content
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}: ${text.substring(0, 100)}`);
+                    }
+                    try {
+                        return JSON.parse(text);
+                    } catch (e) {
+                        throw new Error(`Invalid JSON (Response: ${text.substring(0, 50)}...)`);
+                    }
+                })
                 .catch(err => ({ ok: false, error: err.message }))
         );
 
