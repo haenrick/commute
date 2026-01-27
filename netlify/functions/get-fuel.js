@@ -22,32 +22,53 @@ exports.handler = async (event) => {
     }
 
     try {
-        // Radius auf 15km erhöht! type=all für maximale Trefferquote.
-        const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${lat}&lng=${lng}&rad=15&sort=dist&type=all&apikey=${apiKey}`;
+        // A2 Korridor Punkte (Hannover -> Braunschweig)
+        // 1. Hannover City (Zentrum/List)
+        // 2. Hannover-Ost / Lehrte (A2 Start)
+        // 3. Peine / Hämelerwald (Mitte)
+        // 4. Braunschweig West / Lehndorf (Ende)
+        const searchPoints = [
+            { lat: 52.376, lng: 9.732 },  // H-City
+            { lat: 52.390, lng: 9.960 },  // H-Ost/Lehrte
+            { lat: 52.330, 10.190 }, // Peine
+            { lat: 52.280, 10.520 }  // BS-West
+        ];
 
-        const response = await fetch(url);
-        const data = await response.json();
+        // Alle Abfragen parallel starten (10km Radius für Überlappung)
+        const requests = searchPoints.map(p =>
+            fetch(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lng}&rad=10&sort=dist&type=all&apikey=${apiKey}`)
+                .then(res => res.json())
+        );
 
-        if (!data.ok) {
-            return { statusCode: 200, body: JSON.stringify({ status: 'error', best: { name: "API: " + data.message, diesel: 0 } }) };
-        }
+        const results = await Promise.all(requests);
+
+        // Alle Stationen in einen Array werfen
+        let allStations = [];
+        results.forEach(data => {
+            if (data.ok && data.stations) {
+                allStations = allStations.concat(data.stations);
+            }
+        });
+
+        // Deduplizierung basierend auf ID
+        const uniqueStations = Array.from(new Map(allStations.map(s => [s.id, s])).values());
 
         // Alle Stationen durchgehen
         let bestStation = null;
         let minPrice = Infinity;
 
-        // Falls die Liste leer ist, geben wir das direkt aus
-        if (!data.stations || data.stations.length === 0) {
+        // Falls die Liste leer ist
+        if (uniqueStations.length === 0) {
             return {
                 statusCode: 200,
                 body: JSON.stringify({
                     status: 'ok',
-                    best: { name: `0 Stationen in ${regionName} (Rad: 15km)`, diesel: 0, e10: 0 }
+                    best: { name: `Keine Stationen im A2 Korridor gefunden`, diesel: 0, e10: 0 }
                 })
             };
         }
 
-        data.stations.forEach(s => {
+        uniqueStations.forEach(s => {
             // ROBUSTE PREIS-ERKENNUNG
             // Wir wandeln alles in Zahlen um, egal was kommt
             const diesel = parseFloat(s.diesel);
@@ -60,8 +81,7 @@ exports.handler = async (event) => {
                     minPrice = diesel;
 
                     // Wir bevorzugen offene, nehmen aber auch geschlossene (Fallback)
-                    // Da wir sort=dist nutzen, müssen wir selbst den günstigsten suchen
-                    const isOpen = s.isOpen; // list.php nutzt 'isOpen' (boolean)
+                    const isOpen = s.isOpen;
 
                     bestStation = {
                         name: (isOpen ? "" : "(Zu) ") + s.brand + " " + s.place,
@@ -76,7 +96,7 @@ exports.handler = async (event) => {
 
         if (!bestStation) {
             bestStation = {
-                name: `Keine Diesel-Preise (${data.stations.length} Stationen gef.)`,
+                name: `Keine Diesel-Preise (${uniqueStations.length} Stationen gef.)`,
                 diesel: 0,
                 e10: 0
             };
