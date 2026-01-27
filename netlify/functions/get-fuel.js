@@ -46,13 +46,19 @@ exports.handler = async (event) => {
 
         // Alle Stationen in einen Array werfen
         let allStations = [];
+        let debugErrors = [];
+
         results.forEach(result => {
             // Nur erfolgreiche Requests (fulfilled) betrachten
             if (result.status === "fulfilled") {
                 const data = result.value;
                 if (data && (data.ok === true || data.ok === "true") && data.stations) {
                     allStations = allStations.concat(data.stations);
+                } else {
+                    debugErrors.push(data.message || data.error || "Unknown API Error");
                 }
+            } else {
+                debugErrors.push(result.reason || "Request failed");
             }
         });
 
@@ -69,7 +75,11 @@ exports.handler = async (event) => {
                 statusCode: 200,
                 body: JSON.stringify({
                     status: 'ok',
-                    best: { name: `Keine Stationen im A2 Korridor gefunden`, diesel: 0, e10: 0 }
+                    best: {
+                        name: `Keine Stationen gefunden. Errors: ${debugErrors.join(", ")}`,
+                        diesel: 0,
+                        e10: 0
+                    }
                 })
             };
         }
