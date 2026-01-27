@@ -30,8 +30,8 @@ exports.handler = async (event) => {
         const searchPoints = [
             { lat: 52.376, lng: 9.732 },  // H-City
             { lat: 52.390, lng: 9.960 },  // H-Ost/Lehrte
-            { lat: 52.330, 10.190 }, // Peine
-            { lat: 52.280, 10.520 }  // BS-West
+            { lat: 52.330, lng: 10.190 }, // Peine
+            { lat: 52.280, lng: 10.520 }  // BS-West
         ];
 
         // Alle Abfragen parallel starten (10km Radius für Überlappung)
