@@ -10,11 +10,10 @@ exports.handler = async (event) => {
 
     // Koordinaten etwas zentrierter setzen
     if (direction === 'BS-H') {
-        // Südroute: Wir suchen primär um Hildesheim (A7/A39 Schnittstelle)
-        // statt nur in Braunschweig West. Das deckt die Route besser ab.
-        lat = 52.15; // Hildesheim Höhe
-        lng = 9.95;
-        regionName = "Hildesheim (Südroute)";
+        // Braunschweig Zentrum/West
+        lat = 52.26;
+        lng = 10.51;
+        regionName = "Braunschweig";
     } else {
         // Lehrte Zentrum (besser als A2 Hämelerwald)
         lat = 52.37;
@@ -33,8 +32,8 @@ exports.handler = async (event) => {
         // SEQUENTIELLE ABFRAGE (um Rate Limits zu vermeiden)
         for (const p of points) {
             try {
-                // Radius: Default 15km, oder spezifisch für den Punkt
-                const radius = p.rad || 15;
+                // Radius: Default 10km (verkleinert von 15km)
+                const radius = p.rad || 10;
                 const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lng}&rad=${radius}&sort=dist&type=all&apikey=${apiKey}`;
 
                 const res = await fetch(url, {
