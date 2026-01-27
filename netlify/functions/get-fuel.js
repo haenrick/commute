@@ -1,69 +1,80 @@
 exports.handler = async (event) => {
-    // Wir lesen jetzt die Richtung (dir) statt ids
-    // Erwartet: "H-BS" oder "BS-H"
     const direction = event.queryStringParameters.dir || "H-BS";
     const apiKey = process.env.TK_API_KEY ? process.env.TK_API_KEY.trim() : null;
 
     if (!apiKey) {
-        return { statusCode: 200, body: JSON.stringify({ status: 'error', message: "API Key fehlt" }) };
+        return { statusCode: 200, body: JSON.stringify({ status: 'error', best: { name: "API Key fehlt", diesel: 0 } }) };
     }
 
-    // Koordinaten festlegen
     let lat, lng, regionName;
 
+    // Koordinaten etwas zentrierter setzen
     if (direction === 'BS-H') {
-        // Start in Braunschweig -> Wir suchen in BS (Weststadt/Lehndorf)
+        // Braunschweig Zentrum/West
         lat = 52.26; 
-        lng = 10.50; 
+        lng = 10.51; 
         regionName = "Braunschweig";
     } else {
-        // Start in Hannover -> Wir suchen in Lehrte (A2 Auffahrt)
-        lat = 52.38; 
-        lng = 10.03; 
-        regionName = "Lehrte (A2)";
+        // Lehrte Zentrum (besser als A2 Hämelerwald)
+        lat = 52.37; 
+        lng = 9.97; 
+        regionName = "Lehrte";
     }
 
     try {
-        // Radius-Suche (5km)
-        const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${lat}&lng=${lng}&rad=5&sort=price&type=diesel&apikey=${apiKey}`;
+        // Radius auf 15km erhöht! type=all für maximale Trefferquote.
+        const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${lat}&lng=${lng}&rad=15&sort=dist&type=all&apikey=${apiKey}`;
         
         const response = await fetch(url);
         const data = await response.json();
 
         if (!data.ok) {
-            return { statusCode: 200, body: JSON.stringify({ status: 'error', message: data.message }) };
+            return { statusCode: 200, body: JSON.stringify({ status: 'error', best: { name: "API: " + data.message, diesel: 0 } }) };
         }
 
-        // Suche die Günstigste (die Liste ist dank sort=price schon sortiert!)
-        // Wir nehmen die erste, die einen Preis hat.
+        // Alle Stationen durchgehen
         let bestStation = null;
-        
-        // Filter: Station muss existieren und einen Diesel-Preis haben (nicht false/null)
-        const validStations = data.stations.filter(s => s.diesel && typeof s.diesel === 'number');
+        let minPrice = Infinity;
 
-        // 1. Priorität: Offene Stationen
-        const openStations = validStations.filter(s => s.isOpen);
-        
-        if (openStations.length > 0) {
-            const winner = openStations[0];
-            bestStation = {
-                name: winner.brand + ' ' + winner.place,
-                diesel: winner.diesel,
-                e10: winner.e10
-            };
-        } else if (validStations.length > 0) {
-            // 2. Priorität: Geschlossene Stationen (besser als nichts)
-            const winner = validStations[0];
-            bestStation = {
-                name: "(Zu) " + winner.brand + ' ' + winner.place,
-                diesel: winner.diesel,
-                e10: winner.e10
+        // Falls die Liste leer ist, geben wir das direkt aus
+        if (!data.stations || data.stations.length === 0) {
+            return { 
+                statusCode: 200, 
+                body: JSON.stringify({ 
+                    status: 'ok', 
+                    best: { name: `0 Stationen in ${regionName} (Rad: 15km)`, diesel: 0, e10: 0 } 
+                }) 
             };
         }
+
+        data.stations.forEach(s => {
+            // ROBUSTE PREIS-ERKENNUNG
+            // Wir wandeln alles in Zahlen um, egal was kommt
+            const diesel = parseFloat(s.diesel);
+            const e10 = parseFloat(s.e10);
+
+            // Prüfen ob Dieselpreis existiert (> 0)
+            if (!isNaN(diesel) && diesel > 0) {
+                // Wenn günstiger als bisheriges Minimum
+                if (diesel < minPrice) {
+                    minPrice = diesel;
+                    
+                    // Wir bevorzugen offene, nehmen aber auch geschlossene (Fallback)
+                    // Da wir sort=dist nutzen, müssen wir selbst den günstigsten suchen
+                    const isOpen = s.isOpen; // list.php nutzt 'isOpen' (boolean)
+
+                    bestStation = {
+                        name: (isOpen ? "" : "(Zu) ") + s.brand + " " + s.place,
+                        diesel: diesel,
+                        e10: e10
+                    };
+                }
+            }
+        });
 
         if (!bestStation) {
             bestStation = {
-                name: "Keine Preise in " + regionName,
+                name: `Keine Diesel-Preise (${data.stations.length} Stationen gef.)`,
                 diesel: 0,
                 e10: 0
             };
