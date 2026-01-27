@@ -5,6 +5,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 ## [v0.4.0] - Unreleased
 
 ### 💅 UI & Design
+- **Info-Anzeige:** Der berechnete Zeitverlust für den Umweg wird jetzt direkt unter den Spritpreisen angezeigt (z.B. "2 Min Umweg").
 - **Footer:** Ein dezenter "made with <3 4 u" Hinweis wurde hinzugefügt.
 
 ## [v0.4.0] - Unreleased

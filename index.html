@@ -154,6 +154,7 @@
                 southTime: '--',
                 fuelE10: '--',
                 fuelDiesel: '--',
+                fuelDetour: '', // NEU: Umweg-Info
                 bestStationName: '--',
                 bestStationLat: null,
                 bestStationLng: null,
@@ -245,6 +246,7 @@
 
                             this.fuelDiesel = (d > 0) ? d.toFixed(2) : '--';
                             this.fuelE10 = (e > 0) ? e.toFixed(2) : '--';
+                            this.fuelDetour = data.best.detourInfo || '';
                         } else {
                             this.bestStationName = "API Fehler";
                             this.bestStationLat = null;

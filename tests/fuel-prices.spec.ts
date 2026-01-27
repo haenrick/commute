@@ -27,7 +27,8 @@ test.describe('Fuel Prices Feature', () => {
                         diesel: 1.659,
                         e10: 1.709,
                         lat: 52.123,
-                        lng: 10.456
+                        lng: 10.456,
+                        detourInfo: '2 Min Umweg'
                     }
                 }
             });
@@ -41,6 +42,7 @@ test.describe('Fuel Prices Feature', () => {
         // Check prices
         await expect(page.locator('text=1.66 €')).toBeVisible(); // 1.659 rounds to 1.66
         await expect(page.locator('text=1.71 €')).toBeVisible(); // 1.709 rounds to 1.71
+        await expect(page.locator('text=2 Min Umweg')).toBeVisible();
 
         // Check Navigation Link
         const link = page.locator('text=Jet Tankstelle Mock');
