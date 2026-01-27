@@ -1,0 +1,109 @@
+import { test, expect } from '@playwright/test';
+
+const APP_URL = 'http://localhost:8081';
+
+test.describe('Fuel Prices Feature', () => {
+
+    test.beforeEach(async ({ page }) => {
+        // Default mocks to prevent real network calls
+        await page.route('**/.netlify/functions/get-traffic', async route => {
+            await route.fulfill({ json: { status: 'clean', messages: [] } });
+        });
+
+        await page.route('**/.netlify/functions/get-fuel*', async route => {
+            // Fallback for requests not handled by specific tests
+            await route.fulfill({ json: { status: 'ok', best: { name: 'Fallback Station', diesel: 1.99, e10: 1.99 } } });
+        });
+    });
+
+    test('should display fuel prices correctly (Happy Path)', async ({ page }) => {
+        // Mock the API response
+        await page.route('**/.netlify/functions/get-fuel*', async route => {
+            await route.fulfill({
+                json: {
+                    status: 'ok',
+                    best: {
+                        name: 'Jet Tankstelle Mock',
+                        diesel: 1.659,
+                        e10: 1.709,
+                        lat: 52.123,
+                        lng: 10.456
+                    }
+                }
+            });
+        });
+
+        await page.goto(APP_URL);
+
+        // Wait for the update to finish (checking loading state gone or text present)
+        await expect(page.locator('text=Jet Tankstelle Mock')).toBeVisible({ timeout: 10000 });
+
+        // Check prices
+        await expect(page.locator('text=1.66 €')).toBeVisible(); // 1.659 rounds to 1.66
+        await expect(page.locator('text=1.71 €')).toBeVisible(); // 1.709 rounds to 1.71
+
+        // Check Navigation Link
+        const link = page.locator('text=Jet Tankstelle Mock');
+        await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/dir/?api=1&destination=52.123,10.456');
+        await expect(link).toHaveAttribute('target', '_blank');
+    });
+
+    test('should handle empty station list gracefully', async ({ page }) => {
+        await page.route('**/.netlify/functions/get-fuel*', async route => {
+            await route.fulfill({
+                json: {
+                    status: 'ok',
+                    best: {
+                        name: '0 Stationen in Braunschweig',
+                        diesel: 0,
+                        e10: 0
+                    }
+                }
+            });
+        });
+
+        await page.goto(APP_URL);
+        await expect(page.locator('text=0 Stationen in Braunschweig')).toBeVisible();
+        await expect(page.locator('text=-- €').first()).toBeVisible();
+    });
+
+    test('should handle API errors', async ({ page }) => {
+        await page.route('**/.netlify/functions/get-fuel*', async route => {
+            await route.fulfill({
+                status: 500,
+                body: JSON.stringify({ error: 'Internal Server Error' })
+            });
+        });
+
+        await page.goto(APP_URL);
+        // In index.html catch block sets "Fehler beim Laden" or "API Fehler"
+        await expect(page.locator('text=API Fehler')).toBeVisible();
+    });
+
+    test('Visual Regression - Dashboard Layout', async ({ page }) => {
+        // Consistent mock for screenshot
+        await page.route('**/.netlify/functions/get-fuel*', async route => {
+            await route.fulfill({
+                json: { status: 'ok', best: { name: 'Visual Test Station', diesel: 1.50, e10: 1.60 } }
+            });
+        });
+
+        // Mock time-dependent elements or random things if necessary
+        // Injecting script to freeze time or similar could be needed for strict visual tests,
+        // but for now we look at the structure.
+
+        await page.goto(APP_URL);
+        await expect(page.locator('text=Visual Test Station')).toBeVisible();
+
+        // Mask dynamic elements (weather, traffic time) to avoid flakiness
+        await expect(page).toHaveScreenshot('dashboard.png', {
+            mask: [
+                page.locator('[x-text="lastUpdate"]'),
+                page.locator('[x-text="travelTime"]'),
+                page.locator('[x-text="temp"]')
+            ],
+            maxDiffPixels: 100 // Allow tiny rendering diffs
+        });
+    });
+
+});

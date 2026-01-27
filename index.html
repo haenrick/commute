@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,24 +13,36 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28"></script>
     <style>
-        [x-cloak] { display: none !important; }
-        .bg-app { background: radial-gradient(circle at top right, #1e293b, #020617); }
+        [x-cloak] {
+            display: none !important;
+        }
+
+        .bg-app {
+            background: radial-gradient(circle at top right, #1e293b, #020617);
+        }
     </style>
 </head>
+
 <body class="bg-app text-slate-200 min-h-screen font-sans" x-data="commuteApp()" x-init="init()">
 
     <div class="max-w-md mx-auto p-6 pb-24">
         <header class="flex justify-between items-center mb-8">
             <div>
-                <h1 class="text-2xl font-black text-blue-500 tracking-tighter italic">COMMUTE<span class="text-white">SYNC</span></h1>
+                <h1 class="text-2xl font-black text-blue-500 tracking-tighter italic">COMMUTE<span
+                        class="text-white">SYNC</span></h1>
                 <p class="text-[10px] text-slate-500 font-mono" x-text="lastUpdate"></p>
             </div>
-            <button @click="updateAll()" class="p-2 bg-slate-800 rounded-xl transition hover:bg-slate-700" :class="loading && 'animate-spin'">🔄</button>
+            <button @click="updateAll()" class="p-2 bg-slate-800 rounded-xl transition hover:bg-slate-700"
+                :class="loading && 'animate-spin'">🔄</button>
         </header>
 
         <div class="flex p-1 bg-slate-900/80 rounded-2xl border border-slate-800 mb-6 shadow-lg">
-            <button @click="setDirection('H-BS')" :class="direction === 'H-BS' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm uppercase tracking-wider">H ➔ BS</button>
-            <button @click="setDirection('BS-H')" :class="direction === 'BS-H' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all text-sm uppercase tracking-wider">BS ➔ H</button>
+            <button @click="setDirection('H-BS')"
+                :class="direction === 'H-BS' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'"
+                class="flex-1 py-3 rounded-xl font-bold transition-all text-sm uppercase tracking-wider">H ➔ BS</button>
+            <button @click="setDirection('BS-H')"
+                :class="direction === 'BS-H' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500'"
+                class="flex-1 py-3 rounded-xl font-bold transition-all text-sm uppercase tracking-wider">BS ➔ H</button>
         </div>
 
         <div class="grid grid-cols-2 gap-4 mb-6">
@@ -56,7 +69,7 @@
                 <span class="text-7xl font-black tracking-tighter" :class="statusText" x-text="travelTime">--</span>
                 <span class="text-xl text-slate-500 italic">min</span>
             </div>
-            
+
             <div class="space-y-3">
                 <div class="flex justify-between items-center bg-black/30 p-3 rounded-xl border border-white/5">
                     <span class="text-xs text-slate-400">Alternative B65:</span>
@@ -66,7 +79,8 @@
                     <span class="text-xs text-slate-400">Südumweg A39:</span>
                     <span class="font-bold text-sm text-white" x-text="southTime + ' min'">-- min</span>
                 </div>
-                <div class="p-4 bg-blue-600/20 rounded-xl border border-blue-500/30 text-blue-300 font-bold text-xs" x-text="recommendation"></div>
+                <div class="p-4 bg-blue-600/20 rounded-xl border border-blue-500/30 text-blue-300 font-bold text-xs"
+                    x-text="recommendation"></div>
             </div>
         </div>
 
@@ -82,7 +96,9 @@
                         <div>
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-bold text-red-400" x-text="msg.title"></span>
-                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="msg.source"></span>
+                                <span
+                                    class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700"
+                                    x-text="msg.source"></span>
                             </div>
                             <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="msg.desc"></p>
                         </div>
@@ -93,7 +109,19 @@
 
         <div class="space-y-3 mb-6">
             <div class="px-2 flex justify-between items-center">
-                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic">Günstigste Station: <span class="text-blue-400" x-text="bestStationName">--</span></span>
+                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic">
+                    Günstigste Station:
+                    <template x-if="bestStationLat && bestStationLng">
+                        <a :href="`https://www.google.com/maps/dir/?api=1&destination=${bestStationLat},${bestStationLng}`"
+                            target="_blank"
+                            class="text-blue-400 hover:text-blue-300 underline decoration-dotted underline-offset-4 cursor-pointer"
+                            x-text="bestStationName">
+                        </a>
+                    </template>
+                    <template x-if="!bestStationLat || !bestStationLng">
+                        <span class="text-blue-400" x-text="bestStationName">--</span>
+                    </template>
+                </span>
             </div>
             <div class="grid grid-cols-2 gap-4 text-white">
                 <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
@@ -108,7 +136,8 @@
         </div>
 
         <div class="rounded-3xl overflow-hidden border border-slate-800 h-48 w-full relative shadow-xl opacity-60">
-            <img :src="`https://maps.googleapis.com/maps/api/staticmap?center=52.34,10.15&zoom=10&size=500x400&maptype=roadmap&markers=color:blue%7Clabel:T%7C${direction === 'H-BS' ? '52.36,9.97' : '52.28,10.52'}&key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28`" class="w-full h-full object-cover">
+            <img :src="`https://maps.googleapis.com/maps/api/staticmap?center=52.34,10.15&zoom=10&size=500x400&maptype=roadmap&markers=color:blue%7Clabel:T%7C${direction === 'H-BS' ? '52.36,9.97' : '52.28,10.52'}&key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28`"
+                class="w-full h-full object-cover">
         </div>
     </div>
 
@@ -123,6 +152,8 @@
                 fuelE10: '--',
                 fuelDiesel: '--',
                 bestStationName: '--',
+                bestStationLat: null,
+                bestStationLng: null,
                 temp: '--',
                 rainProb: '--',
                 weatherCode: 0,
@@ -141,7 +172,7 @@
                     return '🌧️';
                 },
 
-                init() { 
+                init() {
                     if (typeof google !== 'undefined') {
                         this.updateAll();
                     } else {
@@ -151,11 +182,11 @@
 
                 async updateAll() {
                     this.loading = true;
-                    this.lastUpdate = 'Update: ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+                    this.lastUpdate = 'Update: ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                     try {
                         await Promise.all([
-                            this.getWeather(), 
-                            this.getFuelPrices(), 
+                            this.getWeather(),
+                            this.getFuelPrices(),
                             this.getGoogleData(),
                             this.getTraffic() // NEU: Traffic laden
                         ]);
@@ -172,20 +203,22 @@
                         this.temp = Math.round(data.current.temperature_2m);
                         this.weatherCode = data.current.weather_code;
                         this.rainProb = data.hourly.precipitation_probability[new Date().getHours()];
-                    } catch(e) {}
+                    } catch (e) { }
                 },
 
-               async getFuelPrices() {
+                async getFuelPrices() {
                     // Wir brauchen keine IDs mehr sammeln!
                     // Wir senden einfach die aktuelle Richtung an das Backend.
                     try {
                         const res = await fetch(`/.netlify/functions/get-fuel?dir=${this.direction}`);
                         const data = await res.json();
-                        
+
                         // Prüfen ob 'best' existiert UND ob Preise Zahlen sind
                         if (data.status === 'ok' && data.best) {
                             // Name setzen
                             this.bestStationName = data.best.name;
+                            this.bestStationLat = data.best.lat;
+                            this.bestStationLng = data.best.lng;
 
                             // Preise formatieren (Sicherstellen, dass es Zahlen sind)
                             const d = parseFloat(data.best.diesel);
@@ -193,10 +226,16 @@
 
                             this.fuelDiesel = (d > 0) ? d.toFixed(2) : '--';
                             this.fuelE10 = (e > 0) ? e.toFixed(2) : '--';
+                        } else {
+                            this.bestStationName = "API Fehler";
+                            this.bestStationLat = null;
+                            this.bestStationLng = null;
                         }
                     } catch (e) {
                         console.error("Sprit Fehler:", e);
                         this.bestStationName = "Fehler beim Laden";
+                        this.bestStationLat = null;
+                        this.bestStationLng = null;
                     }
                 },
 
@@ -272,12 +311,12 @@
                     }
                 },
 
-                get statusColor() { 
+                get statusColor() {
                     const t = parseInt(this.travelTime);
                     if (isNaN(t)) return 'bg-slate-500';
                     return t <= 47 ? 'bg-green-500' : (t <= 55 ? 'bg-orange-500' : 'bg-red-500');
                 },
-                get statusText() { 
+                get statusText() {
                     const t = parseInt(this.travelTime);
                     if (isNaN(t)) return 'text-slate-500';
                     return t <= 47 ? 'text-green-400' : (t <= 55 ? 'text-orange-400' : 'text-red-500');
@@ -286,4 +325,5 @@
         }
     </script>
 </body>
+
 </html>

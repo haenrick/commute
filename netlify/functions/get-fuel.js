@@ -11,20 +11,20 @@ exports.handler = async (event) => {
     // Koordinaten etwas zentrierter setzen
     if (direction === 'BS-H') {
         // Braunschweig Zentrum/West
-        lat = 52.26; 
-        lng = 10.51; 
+        lat = 52.26;
+        lng = 10.51;
         regionName = "Braunschweig";
     } else {
         // Lehrte Zentrum (besser als A2 Hämelerwald)
-        lat = 52.37; 
-        lng = 9.97; 
+        lat = 52.37;
+        lng = 9.97;
         regionName = "Lehrte";
     }
 
     try {
         // Radius auf 15km erhöht! type=all für maximale Trefferquote.
         const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${lat}&lng=${lng}&rad=15&sort=dist&type=all&apikey=${apiKey}`;
-        
+
         const response = await fetch(url);
         const data = await response.json();
 
@@ -38,12 +38,12 @@ exports.handler = async (event) => {
 
         // Falls die Liste leer ist, geben wir das direkt aus
         if (!data.stations || data.stations.length === 0) {
-            return { 
-                statusCode: 200, 
-                body: JSON.stringify({ 
-                    status: 'ok', 
-                    best: { name: `0 Stationen in ${regionName} (Rad: 15km)`, diesel: 0, e10: 0 } 
-                }) 
+            return {
+                statusCode: 200,
+                body: JSON.stringify({
+                    status: 'ok',
+                    best: { name: `0 Stationen in ${regionName} (Rad: 15km)`, diesel: 0, e10: 0 }
+                })
             };
         }
 
@@ -58,7 +58,7 @@ exports.handler = async (event) => {
                 // Wenn günstiger als bisheriges Minimum
                 if (diesel < minPrice) {
                     minPrice = diesel;
-                    
+
                     // Wir bevorzugen offene, nehmen aber auch geschlossene (Fallback)
                     // Da wir sort=dist nutzen, müssen wir selbst den günstigsten suchen
                     const isOpen = s.isOpen; // list.php nutzt 'isOpen' (boolean)
@@ -66,7 +66,9 @@ exports.handler = async (event) => {
                     bestStation = {
                         name: (isOpen ? "" : "(Zu) ") + s.brand + " " + s.place,
                         diesel: diesel,
-                        e10: e10
+                        e10: e10,
+                        lat: s.lat,
+                        lng: s.lng
                     };
                 }
             }
