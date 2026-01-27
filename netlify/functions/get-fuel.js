@@ -1,56 +1,78 @@
 exports.handler = async (event) => {
-    // IDs holen und säubern
-    let rawIds = event.queryStringParameters.ids || "";
-    const cleanIds = rawIds.replace(/\s/g, ''); 
+    const ids = event.queryStringParameters.ids || "";
     const apiKey = process.env.TK_API_KEY ? process.env.TK_API_KEY.trim() : null;
 
-    if (!cleanIds || !apiKey) return { statusCode: 200, body: JSON.stringify({ status: 'ok', best: { name: "Config fehlt", diesel: 0 } }) };
+    if (!apiKey) {
+        return { statusCode: 200, body: JSON.stringify({ status: 'error', best: { name: "⚠️ API Key fehlt", diesel: 0 } }) };
+    }
+
+    // WIR ERKENNEN DIE RICHTUNG ANHAND DER ALTEN IDs
+    // H-BS Route (Startet meist mit 51d4b... oder Lehrte-IDs)
+    // Wir setzen den Suchpunkt zentral an die A2 bei Lehrte/Hämelerwald
+    let lat = 52.375; 
+    let lng = 10.050; // Bereich Lehrte/Hämelerwald
+    let regionName = "A2 Lehrte";
+
+    // Wenn die Anfrage aus Braunschweig kommt (BS-H Route)
+    // Erkennbar an IDs, die mit 85871... oder 2a884... anfangen
+    if (ids.includes('85871') || ids.includes('2a884')) {
+        lat = 52.28; 
+        lng = 10.52; // Bereich Braunschweig
+        regionName = "Braunschweig";
+    }
 
     try {
-        const url = `https://creativecommons.tankerkoenig.de/json/prices.php?ids=${cleanIds}&apikey=${apiKey}`;
+        // Radius-Suche (10km) statt ID-Suche
+        // sort=price sortiert automatisch den günstigsten nach oben
+        const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${lat}&lng=${lng}&rad=10&sort=price&type=diesel&apikey=${apiKey}`;
+        
         const response = await fetch(url);
         const data = await response.json();
 
-        if (!data.ok) return { statusCode: 200, body: JSON.stringify({ status: 'ok', best: { name: "API Error: " + data.message, diesel: 0 } }) };
+        if (!data.ok) {
+            return { statusCode: 200, body: JSON.stringify({ status: 'ok', best: { name: "⚠️ " + data.message, diesel: 0 } }) };
+        }
 
-        const returnedIDs = Object.keys(data.prices);
+        // Wir haben jetzt eine Liste aller Tankstellen im Umkreis, sortiert nach Preis
+        // Wir suchen die erste, die geöffnet ist.
+        let bestStation = null;
+
+        // Versuche, die günstigste OFFENE Station zu finden
+        const openStations = data.stations.filter(s => s.isOpen);
         
-        // --- DEBUG MODUS ---
-        // Wir schauen uns die allererste Station an, die zurückkam.
-        if (returnedIDs.length > 0) {
-            const firstID = returnedIDs[0];
-            const stationData = data.prices[firstID];
-            
-            // Wir bauen einen String, der uns ALLES verrät
-            // Beispiel: "CLOSED | D:false | E10:1.70"
-            const status = stationData.status; // "open" oder "closed"
-            const diesel = stationData.diesel; // Preis oder "false"
-            
-            // Mapping Versuchen
-            let nameHint = "Unbekannt";
-            if (firstID.includes('51d4b')) nameHint = "JET Lehrte";
-            else if (firstID.includes('85871')) nameHint = "JET BS";
-            else if (firstID.includes('479c7')) nameHint = "HEM Lehrte";
-            
-            // DAS hier wird auf deinem Handy angezeigt:
-            const debugText = `${nameHint} (${status}) D:${diesel}`;
+        if (openStations.length > 0) {
+            // Die Liste ist schon nach Preis sortiert, also ist die erste die beste
+            const winner = openStations[0];
+            bestStation = {
+                name: winner.brand + ' ' + winner.place, // z.B. "JET Lehrte"
+                diesel: winner.diesel,
+                e10: winner.e10
+            };
+        } else {
+            // Wenn ALLES zu hat (Nachts), nehmen wir die günstigste geschlossene
+            if (data.stations.length > 0) {
+                const winner = data.stations[0]; // Immer noch die billigste, aber zu
+                bestStation = {
+                    name: "(Zu) " + winner.brand + ' ' + winner.place,
+                    diesel: winner.diesel,
+                    e10: winner.e10
+                };
+            }
+        }
 
-            return {
-                statusCode: 200,
-                body: JSON.stringify({ 
-                    status: 'ok', 
-                    best: { 
-                        name: debugText, // <--- HIER STEHT DIE WAHRHEIT
-                        diesel: (typeof diesel === 'number') ? diesel : 0,
-                        e10: 0
-                    } 
-                })
+        // Notfall: Keine Stationen gefunden
+        if (!bestStation) {
+            bestStation = {
+                name: "Keine Stationen in " + regionName,
+                diesel: 0,
+                e10: 0
             };
         }
 
         return {
             statusCode: 200,
-            body: JSON.stringify({ status: 'ok', best: { name: "⚠️ API leer (0 Stationen)", diesel: 0 } })
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: 'ok', best: bestStation })
         };
 
     } catch (error) {
