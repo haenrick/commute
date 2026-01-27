@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",
-    "@types/node": "^25.0.10"
+    "@types/node": "^25.0.10",
+    "http-server": "^14.1.1"
   }
 }

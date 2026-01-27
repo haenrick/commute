@@ -32,6 +32,11 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
 
+  /* Allow small visual differences between macOS versions */
+  expect: {
+    toHaveScreenshot: { maxDiffPixelRatio: 0.05 },
+  },
+
   /* Configure projects for major browsers */
   projects: [
     {
@@ -73,7 +78,7 @@ export default defineConfig({
   /* Run your local dev server before starting the tests */
   /* CRITICAL: This is required for CI (GitHub Actions) to have a target to test against. */
   webServer: {
-    command: 'python3 -m http.server 8081',
+    command: 'npx http-server -p 8081 .',
     url: 'http://localhost:8081',
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,
