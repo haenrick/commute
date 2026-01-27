@@ -24,10 +24,7 @@ exports.handler = async (event) => {
     try {
         // 1. Haupt-Suchpunkt (Route)
         const points = [{ lat, lng }];
-
-        // 2. Zusatz-Punkt: Hannover List (Walter-Flex-Str)
-        // 5km Radius ist genug für List/Nordstadt
-        points.push({ lat: 52.402, lng: 9.778, rad: 5 });
+        // 2. Zusatz-Punkt entfernt (auf User-Wunsch für Stabilität)
 
         let allStations = [];
         let debugErrors = [];
