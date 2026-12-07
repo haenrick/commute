@@ -45,26 +45,27 @@
                 class="flex-1 py-3 rounded-xl font-bold transition-all text-sm uppercase tracking-wider">BS ➔ H</button>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 mb-6">
-            <div class="bg-slate-900/50 border border-slate-800 p-4 rounded-2xl flex items-center gap-3">
-                <span class="text-2xl" x-text="weatherIcon">☀️</span>
-                <div>
-                    <p class="text-[10px] text-slate-500 font-bold uppercase">A2 Wetter</p>
-                    <p class="text-lg font-bold text-white"><span x-text="temp">--</span>°C</p>
+        <!-- Wetter -->
+        <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 mb-6">
+            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest mb-3">Wetter</p>
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl" x-text="weatherIcon">☀️</span>
+                    <p class="text-2xl font-bold text-white"><span x-text="temp">--</span>°C</p>
                 </div>
-            </div>
-            <div class="bg-slate-900/50 border border-slate-800 p-4 rounded-2xl flex items-center gap-3">
-                <span class="text-2xl">💧</span>
-                <div>
-                    <p class="text-[10px] text-slate-500 font-bold uppercase">Regen</p>
-                    <p class="text-lg font-bold text-white"><span x-text="rainProb">--</span>%</p>
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">💧</span>
+                    <div class="text-right">
+                        <p class="text-lg font-bold text-white"><span x-text="rainProb">--</span>%</p>
+                        <p class="text-[10px] text-slate-500 font-bold uppercase">Regen</p>
+                    </div>
                 </div>
             </div>
         </div>
 
         <div class="bg-slate-800/40 border border-slate-700 rounded-[2.5rem] p-8 mb-6 shadow-2xl relative">
             <div :class="statusColor" class="absolute top-6 right-6 w-3 h-3 rounded-full animate-pulse shadow-lg"></div>
-            <p class="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-2">A2 Fahrzeit</p>
+            <p class="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-2">Fahrtzeit</p>
             <div class="flex items-baseline gap-2 mb-6">
                 <span class="text-7xl font-black tracking-tighter" :class="statusText" x-text="travelTime">--</span>
                 <span class="text-xl text-slate-500 italic">min</span>
@@ -84,28 +85,28 @@
             </div>
         </div>
 
-        <!-- Autobahn GmbH: Baustellen, Sperrungen, Staus in Fahrtrichtung (Optik wie Verkehrsfunk) -->
-        <div class="mb-6" x-show="autobahnNotices.length > 0 || autobahnError" x-cloak>
-            <div class="flex items-center justify-between mb-2 px-2">
+        <!-- Meldungen: Autobahn GmbH (Baustellen, Sperrungen, Staus) + TomTom -->
+        <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 mb-6">
+            <div class="flex items-center justify-between mb-3">
                 <div class="flex items-center gap-2">
-                    <span :class="autobahnUrgent.length ? 'animate-pulse text-orange-400' : 'text-slate-600'">●</span>
-                    <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">A2 Baustellen</span>
+                    <span x-show="hasAlerts" class="animate-pulse text-red-500 text-xs">●</span>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Auf deiner Strecke</p>
                 </div>
                 <span class="text-[10px] text-slate-600 font-mono" x-text="autobahnStand"></span>
             </div>
-            <div class="bg-slate-900/80 border rounded-2xl p-4 space-y-3 shadow-lg backdrop-blur-sm"
-                :class="autobahnUrgent.length ? 'border-orange-500/20' : 'border-slate-800'">
+
+            <div class="space-y-3">
                 <p class="text-xs text-red-400" x-show="autobahnError" x-text="autobahnError"></p>
-                <p class="text-xs text-slate-400" x-show="!autobahnError && autobahnUrgent.length === 0">
-                    ✅ In den nächsten 12 Stunden nichts in deiner Richtung.
+                <p class="text-xs text-slate-400" x-show="!hasAlerts && !autobahnError">
+                    ✅ Gerade nichts los: keine Baustellen oder Staus in deiner Richtung.
                 </p>
 
-                <template x-for="n in autobahnUrgent" :key="n.text">
+                <template x-for="n in autobahnNow" :key="n.text">
                     <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
                         <span class="text-2xl" x-text="n.icon"></span>
                         <div>
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-xs font-bold" :class="n.level === 'now' ? 'text-red-400' : 'text-orange-400'" x-text="n.title"></span>
+                                <span class="text-xs font-bold text-red-400" x-text="n.title"></span>
                                 <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="n.badge"></span>
                             </div>
                             <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="n.text"></p>
@@ -113,7 +114,33 @@
                     </div>
                 </template>
 
-                <div x-show="autobahnLater.length > 0" class="pt-1">
+                <template x-for="msg in trafficReports">
+                    <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
+                        <span class="text-2xl" x-text="msg.icon"></span>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-red-400" x-text="msg.title"></span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="msg.source"></span>
+                            </div>
+                            <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="msg.desc"></p>
+                        </div>
+                    </div>
+                </template>
+
+                <template x-for="n in autobahnSoon" :key="n.text">
+                    <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
+                        <span class="text-2xl" x-text="n.icon"></span>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-bold text-orange-400" x-text="n.title"></span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="n.badge"></span>
+                            </div>
+                            <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="n.text"></p>
+                        </div>
+                    </div>
+                </template>
+
+                <div x-show="autobahnLater.length > 0">
                     <button @click="showLater = !showLater"
                         class="text-[10px] text-slate-500 font-bold uppercase tracking-widest hover:text-slate-300 transition">
                         <span x-text="(showLater ? '▾ ' : '▸ ') + 'Weitere ' + autobahnLater.length + ' (7 Tage & Dauerbaustellen)'"></span>
@@ -136,59 +163,35 @@
             </div>
         </div>
 
-        <div class="mb-6" x-show="trafficReports.length > 0" x-cloak>
-            <div class="flex items-center gap-2 mb-2 px-2">
-                <span class="animate-pulse text-red-500">●</span>
-                <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Verkehrsfunk</span>
-            </div>
-            <div class="bg-slate-900/80 border border-red-500/20 rounded-2xl p-4 space-y-3 shadow-lg backdrop-blur-sm">
-                <template x-for="msg in trafficReports">
-                    <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
-                        <span class="text-2xl" x-text="msg.icon"></span>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold text-red-400" x-text="msg.title"></span>
-                                <span
-                                    class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700"
-                                    x-text="msg.source"></span>
-                            </div>
-                            <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="msg.desc"></p>
-                        </div>
-                    </div>
+        <!-- Tanken -->
+        <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 mb-6">
+            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest mb-3">Tanken</p>
+            <p class="text-xs text-slate-400 mb-3">
+                Günstigste Station:
+                <template x-if="bestStationLat && bestStationLng">
+                    <a :href="`https://www.google.com/maps/dir/?api=1&destination=${bestStationLat},${bestStationLng}`"
+                        target="_blank"
+                        class="text-blue-400 hover:text-blue-300 underline decoration-dotted underline-offset-4 cursor-pointer font-bold"
+                        x-text="bestStationName">
+                    </a>
                 </template>
-            </div>
-        </div>
-
-        <div class="space-y-3 mb-6">
-            <div class="px-2 flex justify-between items-center">
-                <span class="text-[10px] text-slate-500 font-bold uppercase tracking-widest italic">
-                    Günstigste Station:
-                    <template x-if="bestStationLat && bestStationLng">
-                        <a :href="`https://www.google.com/maps/dir/?api=1&destination=${bestStationLat},${bestStationLng}`"
-                            target="_blank"
-                            class="text-blue-400 hover:text-blue-300 underline decoration-dotted underline-offset-4 cursor-pointer"
-                            x-text="bestStationName">
-                        </a>
-                    </template>
-                    <template x-if="!bestStationLat || !bestStationLng">
-                        <span class="text-blue-400" x-text="bestStationName">--</span>
-                    </template>
-                </span>
-            </div>
-            <div class="grid grid-cols-2 gap-4 text-white">
-                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+                <template x-if="!bestStationLat || !bestStationLng">
+                    <span class="text-blue-400 font-bold" x-text="bestStationName">--</span>
+                </template>
+            </p>
+            <div class="grid grid-cols-2 gap-3 text-white mb-3">
+                <div class="bg-black/30 border border-white/5 p-3 rounded-xl">
                     <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">E10</p>
                     <p class="text-2xl font-black text-white" x-text="fuelE10 + ' €'">-- €</p>
                 </div>
-                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+                <div class="bg-black/30 border border-white/5 p-3 rounded-xl">
                     <p class="text-[10px] text-slate-500 font-bold uppercase mb-1">Diesel</p>
                     <p class="text-2xl font-black text-white" x-text="fuelDiesel + ' €'">-- €</p>
                 </div>
             </div>
-        </div>
-
-        <div class="rounded-3xl overflow-hidden border border-slate-800 h-48 w-full relative shadow-xl opacity-60">
-            <img :src="mapUrl" class="w-full h-full object-cover">
+            <div class="rounded-xl overflow-hidden border border-white/5 h-40 w-full opacity-60">
+                <img :src="mapUrl" class="w-full h-full object-cover">
+            </div>
         </div>
     </div>
 
@@ -216,7 +219,9 @@
                 autobahnStand: '',
                 showLater: false,
 
-                get autobahnUrgent() { return this.autobahnNotices.filter(n => n.level === 'now' || n.level === 'soon'); },
+                get autobahnNow() { return this.autobahnNotices.filter(n => n.level === 'now'); },
+                get autobahnSoon() { return this.autobahnNotices.filter(n => n.level === 'soon'); },
+                get hasAlerts() { return this.autobahnNow.length + this.autobahnSoon.length + this.trafficReports.length > 0; },
                 get autobahnLater() { return this.autobahnNotices.filter(n => n.level === 'upcoming' || n.level === 'ongoing'); },
 
                 stations: {
