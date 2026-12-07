@@ -104,7 +104,13 @@ test.describe('Fuel Prices Feature', () => {
             mask: [
                 page.locator('[x-text="lastUpdate"]'),
                 page.locator('[x-text="travelTime"]'),
-                page.locator('[x-text="temp"]')
+                page.locator('[x-text="temp"]'),
+                page.locator('[x-text="weatherIcon"]'),
+                page.locator('[x-text="rainProb"]'),
+                page.locator('[x-text="altTime + \' min\'"]'),
+                page.locator('[x-text="southTime + \' min\'"]'),
+                page.locator('[x-text="recommendation"]'),
+                page.locator('img[\\:src="mapUrl"]')
             ],
             maxDiffPixels: 100 // Allow tiny rendering diffs
         });

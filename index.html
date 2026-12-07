@@ -108,6 +108,7 @@
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span class="text-xs font-bold text-red-400" x-text="n.title"></span>
                                 <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="n.badge"></span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800/50 text-slate-600 border border-slate-800">Autobahn GmbH</span>
                             </div>
                             <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="n.text"></p>
                         </div>
@@ -134,6 +135,7 @@
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span class="text-xs font-bold text-orange-400" x-text="n.title"></span>
                                 <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="n.badge"></span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800/50 text-slate-600 border border-slate-800">Autobahn GmbH</span>
                             </div>
                             <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="n.text"></p>
                         </div>
@@ -152,7 +154,8 @@
                                 <div>
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <span class="text-xs font-bold text-slate-300" x-text="n.title"></span>
-                                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="n.badge"></span>
+                                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-show="n.badge" x-text="n.badge"></span>
+                                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800/50 text-slate-600 border border-slate-800" x-text="n.source"></span>
                                     </div>
                                     <p class="text-xs text-slate-400 leading-snug mt-0.5" x-text="n.text"></p>
                                 </div>
@@ -255,9 +258,10 @@
                 get trafficNow() { return this.trafficReports.filter(m => m.level !== 'ongoing'); },
                 // Eingeklappt: Autobahn (7 Tage, Dauerbaustellen) + TomTom-Hintergrund
                 get laterItems() {
+                    const autobahn = this.autobahnLater.map(n => ({ ...n, source: 'Autobahn GmbH' }));
                     const tomtom = this.trafficReports.filter(m => m.level === 'ongoing')
-                        .map(m => ({ icon: m.icon, title: m.title, badge: m.source, text: m.desc }));
-                    return [...this.autobahnLater, ...tomtom];
+                        .map(m => ({ icon: m.icon, title: m.title, badge: '', source: m.source, text: m.desc }));
+                    return [...autobahn, ...tomtom];
                 },
                 get hasAlerts() { return this.autobahnNow.length + this.autobahnSoon.length + this.trafficNow.length > 0; },
                 get autobahnLater() { return this.autobahnNotices.filter(n => n.level === 'upcoming' || n.level === 'ongoing'); },
