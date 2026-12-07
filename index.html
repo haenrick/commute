@@ -210,13 +210,14 @@
         </div>
 
         <div class="text-center text-[10px] text-slate-500 font-mono tracking-widest opacity-50">
-            mit ❤️ gebaut von Henrik
+            mit ❤️ gebaut von Henrik · <span x-text="'v' + version"></span>
         </div>
     </div>
 
     <script>
         function commuteApp() {
             return {
+                version: '0.4.0', // muss zu package.json und CHANGELOG passen (npm run test:unit)
                 direction: 'H-BS',
                 loading: false,
                 travelTime: '--',

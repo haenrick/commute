@@ -3,7 +3,7 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 
-## [Unreleased]
+## [v0.4.0] - unveröffentlicht
 
 ### 🚧 Autobahn-Hinweise
 - **Neuer Kasten „A2 Baustellen & Sperrungen“** für die gewählte Fahrtrichtung, Daten von verkehr.autobahn.de (Die Autobahn GmbH, ohne Key).
