@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+
+## [Unreleased]
+
+### 🚧 Autobahn-Hinweise
+- **Neuer Kasten „A2 Baustellen & Sperrungen“** für die gewählte Fahrtrichtung, Daten von verkehr.autobahn.de (Die Autobahn GmbH, ohne Key).
+- **Dringliches zuerst:** laufende Baustellen/Staus rot, alles in den nächsten 12 Stunden gelb, z. B. „Wenn du heute Abend noch nach Braunschweig fahren möchtest, beachte die Nachtbaustelle zwischen Lehrte-Ost und Hämelerwald von 20 bis 24 Uhr“.
+- „Nächste 7 Tage“ und „Dauerbaustellen“ einklappbar.
+- Neue Function `get-autobahn`, Logik in `lib/autobahn.js`, Unit-Tests mit `npm run test:unit`.
+
+### 🐛 Bug Fixes
+- **Verkehrsfunk:** Die alte Quelle `traffic.autobahn.de` existiert nicht mehr und wurde entfernt (lieferte nur noch stille Fehler).
+
 ## [v0.3.0] - 2026-01-27
 
 ### 🚀 Neue Features

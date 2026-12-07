@@ -4,9 +4,9 @@ exports.handler = async (event) => {
     const BBOX = "9.6,52.15,10.7,52.45"; 
 
     try {
-        const promises = [
-            fetch("https://traffic.autobahn.de/api/v1/warning/A2").catch(e => null)
-        ];
+        // traffic.autobahn.de existiert nicht mehr (DNS). Meldungen der
+        // Autobahn GmbH kommen jetzt über get-autobahn (verkehr.autobahn.de).
+        const promises = [Promise.resolve(null)];
 
         // Nur TomTom abfragen, wenn Key da ist
         if (tomtomKey) {

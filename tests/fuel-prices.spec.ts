@@ -10,6 +10,10 @@ test.describe('Fuel Prices Feature', () => {
             await route.fulfill({ json: { status: 'clean', messages: [] } });
         });
 
+        await page.route('**/.netlify/functions/get-autobahn*', async route => {
+            await route.fulfill({ json: { status: 'ok', notices: [] } });
+        });
+
         await page.route('**/.netlify/functions/get-fuel*', async route => {
             // Fallback for requests not handled by specific tests
             await route.fulfill({ json: { status: 'ok', best: { name: 'Fallback Station', diesel: 1.99, e10: 1.99 } } });

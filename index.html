@@ -84,6 +84,57 @@
             </div>
         </div>
 
+        <!-- Autobahn GmbH: Baustellen, Sperrungen, Staus in Fahrtrichtung -->
+        <div class="mb-6" x-show="autobahnNotices.length > 0 || autobahnError" x-cloak>
+            <div class="flex items-center justify-between mb-2 px-2">
+                <div class="flex items-center gap-2">
+                    <span>🚧</span>
+                    <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">A2 Baustellen &amp; Sperrungen</span>
+                </div>
+                <span class="text-[10px] text-slate-600 font-mono" x-text="autobahnStand"></span>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-2 shadow-lg">
+                <p class="text-xs text-red-400" x-show="autobahnError" x-text="autobahnError"></p>
+
+                <template x-for="n in autobahnUrgent" :key="n.text">
+                    <div class="text-sm leading-snug rounded-xl border px-3 py-2 font-medium"
+                        :class="n.level === 'now' ? 'border-red-500/40 bg-red-500/10 text-red-200' : 'border-amber-500/40 bg-amber-500/10 text-amber-200'"
+                        x-text="n.text"></div>
+                </template>
+                <p class="text-xs text-emerald-400" x-show="!autobahnError && autobahnUrgent.length === 0">
+                    In den nächsten 12 Stunden nichts auf deiner Fahrtrichtung.
+                </p>
+
+                <template x-if="autobahnUpcoming.length > 0">
+                    <div class="pt-1">
+                        <button @click="showUpcoming = !showUpcoming"
+                            class="text-[10px] uppercase tracking-widest font-bold text-slate-500 hover:text-slate-300">
+                            <span x-text="(showUpcoming ? '▾ ' : '▸ ') + 'Nächste 7 Tage (' + autobahnUpcoming.length + ')'"></span>
+                        </button>
+                        <div class="space-y-1 mt-1" x-show="showUpcoming">
+                            <template x-for="n in autobahnUpcoming" :key="n.text">
+                                <p class="text-xs text-slate-300 leading-snug" x-text="n.text"></p>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+
+                <template x-if="autobahnOngoing.length > 0">
+                    <div>
+                        <button @click="showOngoing = !showOngoing"
+                            class="text-[10px] uppercase tracking-widest font-bold text-slate-500 hover:text-slate-300">
+                            <span x-text="(showOngoing ? '▾ ' : '▸ ') + 'Dauerbaustellen (' + autobahnOngoing.length + ')'"></span>
+                        </button>
+                        <div class="space-y-1 mt-1" x-show="showOngoing">
+                            <template x-for="n in autobahnOngoing" :key="n.text">
+                                <p class="text-xs text-slate-400 leading-snug" x-text="n.text"></p>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
         <div class="mb-6" x-show="trafficReports.length > 0" x-cloak>
             <div class="flex items-center gap-2 mb-2 px-2">
                 <span class="animate-pulse text-red-500">●</span>
@@ -159,6 +210,15 @@
                 lastUpdate: '',
                 recommendation: 'Berechne Route...',
                 trafficReports: [], // NEU: Liste für Meldungen
+                autobahnNotices: [],
+                autobahnError: '',
+                autobahnStand: '',
+                showUpcoming: false,
+                showOngoing: false,
+
+                get autobahnUrgent() { return this.autobahnNotices.filter(n => n.level === 'now' || n.level === 'soon'); },
+                get autobahnUpcoming() { return this.autobahnNotices.filter(n => n.level === 'upcoming'); },
+                get autobahnOngoing() { return this.autobahnNotices.filter(n => n.level === 'ongoing'); },
 
                 stations: {
                     'H-BS': ['51d4b466-a095-1aa0-e100-800054595775', '479c7205-f938-4e56-9e90-21a4f0013b5d', '83492751-247f-44a6-9762-b918731362e6'],
@@ -203,7 +263,8 @@
                             this.getWeather(),
                             this.getFuelPrices(),
                             this.getGoogleData(),
-                            this.getTraffic() // NEU: Traffic laden
+                            this.getTraffic(), // NEU: Traffic laden
+                            this.getAutobahn()
                         ]);
                     } catch (e) { console.error("Update Fehler:", e); }
                     this.loading = false;
@@ -267,6 +328,22 @@
                     } catch (e) {
                         console.error("Verkehrsfunk Fehler:", e);
                         this.trafficReports = [];
+                    }
+                },
+
+                async getAutobahn() {
+                    try {
+                        const res = await fetch(`/.netlify/functions/get-autobahn?dir=${this.direction}`);
+                        const data = await res.json();
+                        this.autobahnNotices = data.notices || [];
+                        this.autobahnError = data.status === 'ok' ? '' : 'Autobahn-Daten nicht verfügbar';
+                        this.autobahnStand = data.fetchedAt
+                            ? 'Stand ' + new Date(data.fetchedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+                            : '';
+                    } catch (e) {
+                        console.error("Autobahn Fehler:", e);
+                        this.autobahnNotices = [];
+                        this.autobahnError = '';
                     }
                 },
 
