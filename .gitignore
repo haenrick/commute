@@ -6,3 +6,9 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Local Netlify folder
+.netlify
+
+# Netlify CLI (Site-Verknüpfung, lokale Functions)
+.netlify/
