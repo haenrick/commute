@@ -6,7 +6,7 @@ test.describe('Fuel Prices Feature', () => {
 
     test.beforeEach(async ({ page }) => {
         // Default mocks to prevent real network calls
-        await page.route('**/.netlify/functions/get-traffic', async route => {
+        await page.route('**/.netlify/functions/get-traffic*', async route => {
             await route.fulfill({ json: { status: 'clean', messages: [] } });
         });
 

@@ -13,10 +13,12 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - **Strecke:** Braunschweig-Weststadt – A391 – Kreuz Braunschweig-Nord – A2 – Kreuz Hannover-Buchholz – A37 bis Weidetorkreisel; Anschlussstellen-Meldungen nur an der Auffahrt Weststadt und an den Kreuz-Rampen der Strecke.
 
 ### 💅 UI & Design
+- **Navigation:** Buttons „Google Maps“ und „Waze“ starten die Route zum Ziel der gewählten Richtung; Fußzeile „mit ❤️ gebaut von Henrik“.
 - **Klarere Gliederung in Kästen:** Wetter (Temperatur und Regen zusammen), Fahrtzeit (statt „A2 Fahrzeit“), „Auf deiner Strecke“ (Autobahn GmbH und TomTom-Verkehrsfunk zusammen), Tanken (Station, Preise, Karte).
 
 ### 🐛 Bug Fixes
 - **Verkehrsfunk:** Die alte Quelle `traffic.autobahn.de` existiert nicht mehr und wurde entfernt (lieferte nur noch stille Fehler).
+- **TomTom auf API v5 umgebaut:** Die alte Auswertung las Felder (`type`, `details.head`), die es in v5 nicht gibt, daher kam nie eine Meldung an. Jetzt: `properties.iconCategory`, `magnitudeOfDelay`, `events`, `from`/`to`, `delay`; gefiltert auf Strecke und Fahrtrichtung, Hannover-Ende (Weidetor, B6) in beiden Richtungen. Logik in `lib/tomtom.js` mit Tests.
 
 ## [v0.3.0] - 2026-01-27
 

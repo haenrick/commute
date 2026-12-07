@@ -193,6 +193,22 @@
                 <img :src="mapUrl" class="w-full h-full object-cover">
             </div>
         </div>
+
+        <!-- Navigation starten -->
+        <div class="grid grid-cols-2 gap-3 mb-8">
+            <a :href="googleMapsUrl" target="_blank" rel="noopener"
+                class="flex items-center justify-center gap-2 py-3 bg-slate-800 rounded-xl border border-slate-700 text-sm font-bold text-white hover:bg-slate-700 transition">
+                🗺️ Google Maps
+            </a>
+            <a :href="wazeUrl" target="_blank" rel="noopener"
+                class="flex items-center justify-center gap-2 py-3 bg-slate-800 rounded-xl border border-slate-700 text-sm font-bold text-white hover:bg-slate-700 transition">
+                🚙 Waze
+            </a>
+        </div>
+
+        <div class="text-center text-[10px] text-slate-500 font-mono tracking-widest opacity-50">
+            mit ❤️ gebaut von Henrik
+        </div>
     </div>
 
     <script>
@@ -218,6 +234,21 @@
                 autobahnError: '',
                 autobahnStand: '',
                 showLater: false,
+
+                // Ziel je Richtung (wie in getGoogleData)
+                get destinationAddress() {
+                    return this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
+                },
+                get originAddress() {
+                    return this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
+                },
+                get googleMapsUrl() {
+                    const p = new URLSearchParams({ api: '1', origin: this.originAddress, destination: this.destinationAddress, travelmode: 'driving' });
+                    return `https://www.google.com/maps/dir/?${p}`;
+                },
+                get wazeUrl() {
+                    return `https://waze.com/ul?q=${encodeURIComponent(this.destinationAddress)}&navigate=yes`;
+                },
 
                 get autobahnNow() { return this.autobahnNotices.filter(n => n.level === 'now'); },
                 get autobahnSoon() { return this.autobahnNotices.filter(n => n.level === 'soon'); },
@@ -322,7 +353,7 @@
                 // NEU: Traffic Funktion
                 async getTraffic() {
                     try {
-                        const res = await fetch('/.netlify/functions/get-traffic');
+                        const res = await fetch(`/.netlify/functions/get-traffic?dir=${this.direction}`);
                         const data = await res.json();
                         if (data.status === 'warning') {
                             this.trafficReports = data.messages;
