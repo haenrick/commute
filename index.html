@@ -114,7 +114,7 @@
                     </div>
                 </template>
 
-                <template x-for="msg in trafficReports">
+                <template x-for="msg in trafficNow">
                     <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
                         <span class="text-2xl" x-text="msg.icon"></span>
                         <div>
@@ -140,13 +140,13 @@
                     </div>
                 </template>
 
-                <div x-show="autobahnLater.length > 0">
+                <div x-show="laterItems.length > 0">
                     <button @click="showLater = !showLater"
                         class="text-[10px] text-slate-500 font-bold uppercase tracking-widest hover:text-slate-300 transition">
-                        <span x-text="(showLater ? '▾ ' : '▸ ') + 'Weitere ' + autobahnLater.length + ' (7 Tage & Dauerbaustellen)'"></span>
+                        <span x-text="(showLater ? '▾ ' : '▸ ') + 'Weitere ' + laterItems.length + ' (7 Tage & Dauerbaustellen)'"></span>
                     </button>
                     <div class="space-y-2 mt-2" x-show="showLater">
-                        <template x-for="n in autobahnLater" :key="n.text">
+                        <template x-for="n in laterItems" :key="n.text">
                             <div class="flex gap-3 items-start">
                                 <span class="text-lg opacity-60" x-text="n.icon"></span>
                                 <div>
@@ -252,7 +252,14 @@
 
                 get autobahnNow() { return this.autobahnNotices.filter(n => n.level === 'now'); },
                 get autobahnSoon() { return this.autobahnNotices.filter(n => n.level === 'soon'); },
-                get hasAlerts() { return this.autobahnNow.length + this.autobahnSoon.length + this.trafficReports.length > 0; },
+                get trafficNow() { return this.trafficReports.filter(m => m.level !== 'ongoing'); },
+                // Eingeklappt: Autobahn (7 Tage, Dauerbaustellen) + TomTom-Hintergrund
+                get laterItems() {
+                    const tomtom = this.trafficReports.filter(m => m.level === 'ongoing')
+                        .map(m => ({ icon: m.icon, title: m.title, badge: m.source, text: m.desc }));
+                    return [...this.autobahnLater, ...tomtom];
+                },
+                get hasAlerts() { return this.autobahnNow.length + this.autobahnSoon.length + this.trafficNow.length > 0; },
                 get autobahnLater() { return this.autobahnNotices.filter(n => n.level === 'upcoming' || n.level === 'ongoing'); },
 
                 stations: {

@@ -18,7 +18,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 
 ### 🐛 Bug Fixes
 - **Verkehrsfunk:** Die alte Quelle `traffic.autobahn.de` existiert nicht mehr und wurde entfernt (lieferte nur noch stille Fehler).
-- **TomTom auf API v5 umgebaut:** Die alte Auswertung las Felder (`type`, `details.head`), die es in v5 nicht gibt, daher kam nie eine Meldung an. Jetzt: `properties.iconCategory`, `magnitudeOfDelay`, `events`, `from`/`to`, `delay`; gefiltert auf Strecke und Fahrtrichtung, Hannover-Ende (Weidetor, B6) in beiden Richtungen. Logik in `lib/tomtom.js` mit Tests.
+- **TomTom auf API v5 umgebaut:** Die alte Auswertung las Felder (`type`, `details.head`), die es in v5 nicht gibt, daher kam nie eine Meldung an. Jetzt: `properties.iconCategory`, `magnitudeOfDelay`, `events`, `from`/`to`, `delay`; nur Meldungen auf A2/E30, A37, A391, B3 (Messeschnellweg) und B6, höchstens 400 m von der Streckenlinie (`lib/route.js`, Weidetor bis Braunschweig-Weststadt) und in Fahrtrichtung; Unfälle, Staus und Sperrungen oben, Baustellen/Fahrstreifensperrungen ohne Verzögerung unter „Weitere“. Logik in `lib/tomtom.js` mit Tests.
 
 ## [v0.3.0] - 2026-01-27
 
