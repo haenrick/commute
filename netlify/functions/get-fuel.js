@@ -1,9 +1,11 @@
+const { json } = require('../../lib/http');
+
 exports.handler = async (event) => {
     const direction = event.queryStringParameters.dir || "H-BS";
     const apiKey = process.env.TK_API_KEY ? process.env.TK_API_KEY.trim() : null;
 
     if (!apiKey) {
-        return { statusCode: 200, body: JSON.stringify({ status: 'error', best: { name: "API Key fehlt", diesel: 0 } }) };
+        return json({ status: 'error', best: { name: "API Key fehlt", diesel: 0 } });
     }
 
     let lat, lng, regionName;
@@ -37,7 +39,7 @@ exports.handler = async (event) => {
                 const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lng}&rad=${radius}&sort=dist&type=all&apikey=${apiKey}`;
 
                 const res = await fetch(url, {
-                    headers: { 'User-Agent': 'CommuteSync/0.3' }
+                    headers: { 'User-Agent': 'CommuteSync/0.4' }
                 });
 
                 const text = await res.text();
@@ -71,17 +73,15 @@ exports.handler = async (event) => {
 
         // Falls die Liste leer ist
         if (uniqueStations.length === 0) {
-            return {
-                statusCode: 200,
-                body: JSON.stringify({
-                    status: 'ok',
-                    best: {
-                        name: `Keine Stationen gefunden. (${debugErrors.join(", ")})`,
-                        diesel: 0,
-                        e10: 0
-                    }
-                })
-            };
+            // Nicht cachen: meist ein vorübergehender API-Fehler
+            return json({
+                status: 'ok',
+                best: {
+                    name: `Keine Stationen gefunden. (${debugErrors.join(", ")})`,
+                    diesel: 0,
+                    e10: 0
+                }
+            });
         }
 
         uniqueStations.forEach(s => {
@@ -126,18 +126,14 @@ exports.handler = async (event) => {
 
         if (!bestStation) {
             bestStation = {
-                name: `Keine Diesel-Preise (${data.stations.length} Stationen gef.)`,
+                name: `Keine Diesel-Preise (${uniqueStations.length} Stationen gef.)`,
                 diesel: 0,
                 e10: 0,
                 detourInfo: ""
             };
         }
 
-        return {
-            statusCode: 200,
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status: 'ok', best: bestStation })
-        };
+        return json({ status: 'ok', best: bestStation }, { cacheSeconds: 300, vary: ['dir'] });
 
     } catch (error) {
         return { statusCode: 500, body: JSON.stringify({ error: error.message }) };

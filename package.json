@@ -1,13 +1,13 @@
 {
   "name": "commutesync",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Pendler App Hannover-Braunschweig",
   "dependencies": {
     "axios": "^1.6.0"
   },
   "scripts": {
     "test": "playwright test",
-    "test:unit": "TZ=UTC node --test lib/autobahn.test.js lib/tomtom.test.js lib/version.test.js",
+    "test:unit": "TZ=UTC node --test lib/*.test.js",
     "test:ui": "playwright test --ui",
     "test:update": "playwright test --update-snapshots"
   },

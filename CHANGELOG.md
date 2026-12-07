@@ -3,6 +3,16 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 
+## [v0.4.1] - unveröffentlicht
+
+### ⚡️ Weniger Abfragen
+- **Netlify-CDN-Cache für die Functions** (`lib/http.js`): Sprit und Autobahn 5 Min., TomTom 3 Min., je Fahrtrichtung getrennt; Fehler werden nie gecacht.
+- **Browser:** Wetter wird beim Richtungswechsel nicht neu geladen (15 Min.), Google-Fahrzeiten je Richtung 2 Min. gespeichert. Der 🔄-Knopf holt alles frisch.
+
+### 🐛 Bug Fixes
+- **Doppelte Abfragen beim Laden:** `init()` lief zweimal (Alpine ruft es automatisch auf, zusätzlich `x-init`), dadurch gingen alle Abfragen inkl. vier Google-Abfragen doppelt raus.
+- **Sprit:** Stationen ohne Dieselpreis führten zu einem Absturz (`data` nicht definiert) statt zum Hinweis „Keine Diesel-Preise“.
+
 ## [v0.4.0] - unveröffentlicht
 
 ### 🚧 Autobahn-Hinweise

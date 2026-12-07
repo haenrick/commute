@@ -1,6 +1,7 @@
 // Baustellen, Sperrungen und Staus auf der A2 zwischen Hannover und
 // Braunschweig, für die gewählte Fahrtrichtung (?dir=H-BS | BS-H).
 const { buildNotices, fetchRaw } = require('../../lib/autobahn');
+const { json } = require('../../lib/http');
 
 // Warmer Lambda-Container: Antworten der API 5 Minuten wiederverwenden.
 let cache = null;
@@ -14,17 +15,9 @@ exports.handler = async (event) => {
             cache = { at: Date.now(), raw: await fetchRaw() };
         }
         const notices = buildNotices(cache.raw, dir, new Date());
-        return {
-            statusCode: 200,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'ok', fetchedAt: new Date(cache.at).toISOString(), notices })
-        };
+        return json({ status: 'ok', fetchedAt: new Date(cache.at).toISOString(), notices }, { cacheSeconds: 300, vary: ['dir'] });
     } catch (error) {
         // Wie bei get-traffic: Frontend soll nicht crashen.
-        return {
-            statusCode: 200,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'error', message: error.message, notices: [] })
-        };
+        return json({ status: 'error', message: error.message, notices: [] });
     }
 };

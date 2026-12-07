@@ -23,7 +23,7 @@
     </style>
 </head>
 
-<body class="bg-app text-slate-200 min-h-screen font-sans" x-data="commuteApp()" x-init="init()">
+<body class="bg-app text-slate-200 min-h-screen font-sans" x-data="commuteApp()">
 
     <div class="max-w-md mx-auto p-6 pb-24">
         <header class="flex justify-between items-center mb-8">
@@ -32,7 +32,7 @@
                         class="text-white">SYNC</span></h1>
                 <p class="text-[10px] text-slate-500 font-mono" x-text="lastUpdate"></p>
             </div>
-            <button @click="updateAll()" class="p-2 bg-slate-800 rounded-xl transition hover:bg-slate-700"
+            <button @click="updateAll(true)" class="p-2 bg-slate-800 rounded-xl transition hover:bg-slate-700"
                 :class="loading && 'animate-spin'">🔄</button>
         </header>
 
@@ -217,7 +217,7 @@
     <script>
         function commuteApp() {
             return {
-                version: '0.4.0', // muss zu package.json und CHANGELOG passen (npm run test:unit)
+                version: '0.4.1', // muss zu package.json und CHANGELOG passen (npm run test:unit)
                 direction: 'H-BS',
                 loading: false,
                 travelTime: '--',
@@ -294,6 +294,7 @@
                     }
                 },
 
+                // Alpine ruft init() automatisch auf (kein x-init nötig, sonst läuft es doppelt).
                 init() {
                     if (typeof google !== 'undefined') {
                         this.updateAll();
@@ -302,16 +303,29 @@
                     }
                 },
 
-                async updateAll() {
+                // Zwischenspeicher im Browser: Wetter (gleicher Ort für beide
+                // Richtungen) 15 Min., Google-Fahrzeiten je Richtung 2 Min.
+                // Die Functions cacht Netlify (siehe lib/http.js).
+                // force = 🔄-Knopf: alles frisch holen.
+                weatherAt: 0,
+                googleCache: {},
+                WEATHER_TTL: 15 * 60e3,
+                GOOGLE_TTL: 2 * 60e3,
+
+                fetchJson(url, force) {
+                    return fetch(url, force ? { cache: 'no-cache' } : {}).then(r => r.json());
+                },
+
+                async updateAll(force = false) {
                     this.loading = true;
                     this.lastUpdate = 'Update: ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                     try {
                         await Promise.all([
-                            this.getWeather(),
-                            this.getFuelPrices(),
-                            this.getGoogleData(),
-                            this.getTraffic(), // NEU: Traffic laden
-                            this.getAutobahn()
+                            this.getWeather(force),
+                            this.getFuelPrices(force),
+                            this.getGoogleData(force),
+                            this.getTraffic(force),
+                            this.getAutobahn(force)
                         ]);
                     } catch (e) { console.error("Update Fehler:", e); }
                     this.loading = false;
@@ -319,22 +333,23 @@
 
                 setDirection(dir) { this.direction = dir; this.updateAll(); },
 
-                async getWeather() {
+                async getWeather(force = false) {
+                    if (!force && Date.now() - this.weatherAt < this.WEATHER_TTL) return;
                     try {
                         const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.32&longitude=10.23&current=temperature_2m,weather_code&hourly=precipitation_probability&forecast_days=1');
                         const data = await res.json();
                         this.temp = Math.round(data.current.temperature_2m);
                         this.weatherCode = data.current.weather_code;
                         this.rainProb = data.hourly.precipitation_probability[new Date().getHours()];
+                        this.weatherAt = Date.now();
                     } catch (e) { }
                 },
 
-                async getFuelPrices() {
+                async getFuelPrices(force = false) {
                     // Wir brauchen keine IDs mehr sammeln!
                     // Wir senden einfach die aktuelle Richtung an das Backend.
                     try {
-                        const res = await fetch(`/.netlify/functions/get-fuel?dir=${this.direction}`);
-                        const data = await res.json();
+                        const data = await this.fetchJson(`/.netlify/functions/get-fuel?dir=${this.direction}`, force);
 
                         // Prüfen ob 'best' existiert UND ob Preise Zahlen sind
                         if (data.status === 'ok' && data.best) {
@@ -362,11 +377,9 @@
                     }
                 },
 
-                // NEU: Traffic Funktion
-                async getTraffic() {
+                async getTraffic(force = false) {
                     try {
-                        const res = await fetch(`/.netlify/functions/get-traffic?dir=${this.direction}`);
-                        const data = await res.json();
+                        const data = await this.fetchJson(`/.netlify/functions/get-traffic?dir=${this.direction}`, force);
                         if (data.status === 'warning') {
                             this.trafficReports = data.messages;
                         } else {
@@ -378,10 +391,9 @@
                     }
                 },
 
-                async getAutobahn() {
+                async getAutobahn(force = false) {
                     try {
-                        const res = await fetch(`/.netlify/functions/get-autobahn?dir=${this.direction}`);
-                        const data = await res.json();
+                        const data = await this.fetchJson(`/.netlify/functions/get-autobahn?dir=${this.direction}`, force);
                         this.autobahnNotices = data.notices || [];
                         this.autobahnError = data.status === 'ok' ? '' : 'Autobahn-Daten nicht verfügbar';
                         this.autobahnStand = data.fetchedAt
@@ -394,8 +406,15 @@
                     }
                 },
 
-                async getGoogleData() {
+                async getGoogleData(force = false) {
                     if (typeof google === 'undefined') return;
+                    const dir = this.direction;
+                    const cached = this.googleCache[dir];
+                    if (!force && cached && Date.now() - cached.at < this.GOOGLE_TTL) {
+                        Object.assign(this, cached.values);
+                        this.calculateBest();
+                        return;
+                    }
                     const service = new google.maps.DistanceMatrixService();
                     const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
                     const destination = this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
@@ -423,6 +442,11 @@
                                                 this.southTime = Math.round((res3a.rows[0].elements[0].duration.value + res3b.rows[0].elements[0].duration.value) / 60);
                                             }
                                             this.calculateBest();
+                                            // Nur speichern, wenn die Richtung noch stimmt
+                                            if (this.direction === dir) {
+                                                this.googleCache[dir] = { at: Date.now(), values: {
+                                                    travelTime: this.travelTime, altTime: this.altTime, southTime: this.southTime } };
+                                            }
                                             resolve();
                                         });
                                     });

@@ -84,6 +84,28 @@ test.describe('Fuel Prices Feature', () => {
         await expect(page.locator('text=API Fehler')).toBeVisible();
     });
 
+    test('Wetter wird beim Richtungswechsel nicht neu geladen, 🔄 lädt neu', async ({ page }) => {
+        let weatherCalls = 0;
+        await page.route('**/api.open-meteo.com/**', async route => {
+            weatherCalls++;
+            await route.fulfill({ json: { current: { temperature_2m: 4.2, weather_code: 0 },
+                hourly: { precipitation_probability: Array(24).fill(10) } } });
+        });
+
+        await page.goto(APP_URL);
+        await expect(page.locator('[x-text="temp"]')).toHaveText('4');
+        expect(weatherCalls).toBe(1);
+
+        await page.click('text=BS ➔ H');
+        await page.click('text=H ➔ BS');
+        await page.waitForTimeout(500);
+        expect(weatherCalls).toBe(1);
+
+        // Der Knopf dreht sich während des Ladens (nie "stabil"), daher force
+        await page.locator('button:has-text("🔄")').click({ force: true });
+        await expect.poll(() => weatherCalls).toBe(2);
+    });
+
     test('Visual Regression - Dashboard Layout', async ({ page }) => {
         // Consistent mock for screenshot
         await page.route('**/.netlify/functions/get-fuel*', async route => {
