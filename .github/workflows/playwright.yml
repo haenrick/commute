@@ -16,7 +16,8 @@ jobs:
     - name: Install dependencies
       run: npm ci
     - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
+      # Nur Chromium: der Test nutzt nur dieses Projekt; --with-deps (alle Browser) hing auf macOS-Runnern
+      run: npx playwright install chromium
     - name: Run Playwright tests
       run: npm test
     - uses: actions/upload-artifact@v4

@@ -17,6 +17,9 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - **Navigation:** Buttons „Google Maps“ und „Waze“ starten die Route zum Ziel der gewählten Richtung; Fußzeile „made with ❤️ 4 u · v0.4.0“ mit aktueller Version.
 - **Klarere Gliederung in Kästen:** Wetter (Temperatur und Regen zusammen), Fahrtzeit (statt „A2 Fahrzeit“), „Auf deiner Strecke“ (Autobahn GmbH und TomTom-Verkehrsfunk zusammen), Tanken (Station, Preise, Karte).
 
+### 🛠 Technik
+- **CI:** Playwright installiert nur noch Chromium (die Installation aller Browser hing auf den macOS-Runnern); neues Vergleichsbild für das Layout.
+
 ### 🐛 Bug Fixes
 - **Verkehrsfunk:** Die alte Quelle `traffic.autobahn.de` existiert nicht mehr und wurde entfernt (lieferte nur noch stille Fehler).
 - **TomTom auf API v5 umgebaut:** Die alte Auswertung las Felder (`type`, `details.head`), die es in v5 nicht gibt, daher kam nie eine Meldung an. Jetzt: `properties.iconCategory`, `magnitudeOfDelay`, `events`, `from`/`to`, `delay`; nur Meldungen auf A2/E30, A37, A391, B3 (Messeschnellweg) und B6, höchstens 400 m von der Streckenlinie (`lib/route.js`, Weidetor bis Braunschweig-Weststadt) und in Fahrtrichtung; Unfälle, Staus und Sperrungen oben, Baustellen/Fahrstreifensperrungen ohne Verzögerung unter „Weitere“. Logik in `lib/tomtom.js` mit Tests.
