@@ -10,7 +10,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - **Dringliches zuerst:** laufende Baustellen/Staus rot, alles in den nächsten 12 Stunden gelb, z. B. „Wenn du heute Abend noch nach Braunschweig fahren möchtest, beachte die Nachtbaustelle zwischen Lehrte-Ost und Hämelerwald von 20 bis 24 Uhr“.
 - „Nächste 7 Tage“ und „Dauerbaustellen“ einklappbar.
 - Neue Function `get-autobahn`, Logik in `lib/autobahn.js`, Unit-Tests mit `npm run test:unit`.
-- **Strecke:** A2 ab Hannover/Langenhagen (inkl. Bothfeld) bis Kreuz Braunschweig-Nord, dann A391 bis Braunschweig-Weststadt; Anschlussstellen-Meldungen nur an Auf-/Abfahrt und am Kreuz Richtung Hannover.
+- **Strecke:** Braunschweig-Weststadt – A391 – Kreuz Braunschweig-Nord – A2 – Kreuz Hannover-Buchholz – A37 bis Weidetorkreisel; Anschlussstellen-Meldungen nur an der Auffahrt Weststadt und an den Kreuz-Rampen der Strecke.
 
 ### 💅 UI & Design
 - **Klarere Gliederung in Kästen:** Wetter (Temperatur und Regen zusammen), Fahrtzeit (statt „A2 Fahrzeit“), „Auf deiner Strecke“ (Autobahn GmbH und TomTom-Verkehrsfunk zusammen), Tanken (Station, Preise, Karte).
