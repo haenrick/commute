@@ -18,7 +18,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - **Klarere Gliederung in Kästen:** Wetter (Temperatur und Regen zusammen), Fahrtzeit (statt „A2 Fahrzeit“), „Auf deiner Strecke“ (Autobahn GmbH und TomTom-Verkehrsfunk zusammen), Tanken (Station, Preise, Karte).
 
 ### 🛠 Technik
-- **CI:** Playwright installiert nur noch Chromium (die Installation aller Browser hing auf den macOS-Runnern); neues Vergleichsbild für das Layout.
+- **CI:** läuft jetzt im offiziellen Playwright-Container auf Linux (auf macOS-Runnern hing die Browser-Installation, der Workflow lief nie durch), inkl. Unit-Tests; Vergleichsbilder für macOS (lokal) und Linux (CI).
 
 ### 🐛 Bug Fixes
 - **Verkehrsfunk:** Die alte Quelle `traffic.autobahn.de` existiert nicht mehr und wurde entfernt (lieferte nur noch stille Fehler).
