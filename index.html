@@ -82,7 +82,7 @@
                     <span class="font-bold text-sm text-white" x-text="altTime + ' min'">-- min</span>
                 </div>
                 <div class="flex justify-between items-center bg-black/30 p-3 rounded-xl border border-white/5">
-                    <span class="text-xs text-slate-400">Südumweg A39:</span>
+                    <span class="text-xs text-slate-400">Südumweg A7/A39:</span>
                     <span class="font-bold text-sm text-white" x-text="southTime + ' min'">-- min</span>
                 </div>
                 <div class="p-4 bg-blue-600/20 rounded-xl border border-blue-500/30 text-blue-300 font-bold text-xs"
@@ -353,6 +353,8 @@
                 STALE_AFTER: 15 * 60e3,
                 SOURCE_TIMEOUT: 12e3,
                 GOOGLE_WAIT: 8e3,
+                // Wegpunkt Südumweg (A39 nördlich Dreieck Salzgitter, OSM-Fahrbahnen geprüft 2026-12-08)
+                A39_VIA: { 'H-BS': { lat: 52.09567, lng: 10.18245 }, 'BS-H': { lat: 52.09566, lng: 10.18200 } },
                 updateSeq: 0,
 
                 fetchJson(url, force) {
@@ -480,7 +482,11 @@
                     const service = new google.maps.DistanceMatrixService();
                     const origin = dir === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
                     const destination = dir === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
-                    const waypoint = 'Hildesheim';
+                    // Südumweg A7/A39: Punkt auf der A39 kurz hinter dem Dreieck Salzgitter, je Richtung auf
+                    // der eigenen Fahrbahn (die zwei liegen ~12 m auseinander; Ri. BS östlich, Ri. H westlich).
+                    // Google rastet auf die nächste Straße ein – mit der falschen Fahrbahn wären es ~23 km mehr.
+                    const via = this.A39_VIA[dir];
+                    const waypoint = new google.maps.LatLng(via.lat, via.lng);
                     // Eine Abfrage -> Element der Matrix, oder null bei Fehler
                     const matrix = req => new Promise(resolve => service.getDistanceMatrix(
                         { origins: [req.from], destinations: [req.to], travelMode: 'DRIVING', ...req.options },
@@ -489,23 +495,26 @@
                             resolve(el && el.status === 'OK' ? el : null);
                         }));
                     const minutes = d => Math.round(d.value / 60);
+                    // Alle Routen mit aktueller Verkehrslage, sonst ist der Vergleich schief.
+                    const traffic = { drivingOptions: { departureTime: new Date() } };
+                    const time = el => el.duration_in_traffic || el.duration;
 
-                    const main = await matrix({ from: origin, to: destination, options: { drivingOptions: { departureTime: new Date() } } });
+                    const main = await matrix({ from: origin, to: destination, options: traffic });
                     if (this.direction !== dir) return; // inzwischen umgeschaltet
                     if (!main) {
                         this.recommendation = 'Fahrzeiten gerade nicht verfügbar.';
                         return;
                     }
                     const [alt, south1, south2] = await Promise.all([
-                        matrix({ from: origin, to: destination, options: { avoidHighways: true } }),
-                        matrix({ from: origin, to: waypoint }),
-                        matrix({ from: waypoint, to: destination }),
+                        matrix({ from: origin, to: destination, options: { avoidHighways: true, ...traffic } }),
+                        matrix({ from: origin, to: waypoint, options: traffic }),
+                        matrix({ from: waypoint, to: destination, options: traffic }),
                     ]);
                     if (this.direction !== dir) return;
                     const values = {
-                        travelTime: minutes(main.duration_in_traffic || main.duration),
-                        altTime: alt ? minutes(alt.duration) : '--',
-                        southTime: south1 && south2 ? minutes({ value: south1.duration.value + south2.duration.value }) : '--',
+                        travelTime: minutes(time(main)),
+                        altTime: alt ? minutes(time(alt)) : '--',
+                        southTime: south1 && south2 ? minutes({ value: time(south1).value + time(south2).value }) : '--',
                     };
                     Object.assign(this, values);
                     this.calculateBest();
@@ -520,7 +529,7 @@
                     const routes = [
                         { name: 'A2', time: t },
                         { name: 'B65', time: a },
-                        { name: 'A39', time: s }
+                        { name: 'A7/A39', time: s }
                     ];
                     const best = routes.reduce((prev, curr) => prev.time < curr.time ? prev : curr);
                     if (best.name === 'A2') {

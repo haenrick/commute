@@ -14,6 +14,10 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - **Karte** zeigt beide Stationen (D und E), oder eine, wenn es dieselbe ist.
 - **Klare Hinweise** statt „Keine Stationen gefunden (…)“: keine offene Station an der Strecke, keine Preise gemeldet oder Tankerkönig nicht erreichbar.
 
+### 🛣️ Routenvergleich fair
+- **Alle Routen mit aktueller Verkehrslage:** Vorher zählte der Verkehr nur bei der A2; B65 und Südumweg wurden ohne Verkehr gerechnet und wirkten je nach Lage zu gut oder zu schlecht.
+- **Südumweg über A7 und A39** statt durch Hildesheim-Mitte: Wegpunkt auf der A39 kurz hinter dem Dreieck Salzgitter, je Richtung auf der eigenen Fahrbahn. Gemessen (8.12.): 86 km und ~59 min statt 103 km und 85 min – der Umweg war rund 25 Min. zu lang angesetzt und wurde bei A2-Stau zu spät empfohlen. Anzeige jetzt „Südumweg A7/A39“.
+
 ### 🚦 Meldungen
 - **Leichte Staus nicht mehr rot:** Staus unter 5 Min. Verzögerung erscheinen gelb, nach den akuten, und lösen keinen roten Punkt aus (vorher z. B. „Stau +2 Min.“ rot als akut). Meldet TomTom am selben Ort einen größeren Stau, wird die Meldung wieder rot.
 - **TomTom-Meldungen mit Abzeichen** „Jetzt“ bzw. „Dauer“ wie die der Autobahn GmbH.
@@ -21,6 +25,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - **Zeitlimits:** 5 s je Autobahn-Abfrage (jetzt parallel), 8 s für TomTom und Tankerkönig. Eine hängende API hält die App nicht mehr auf.
 
 ### 🧰 Technik
+- Neuer UI-Test `tests/routen.spec.ts` mit nachgebautem Google-Skript: alle 4 Abfragen mit Verkehr, Wegpunkt auf der richtigen Fahrbahn, Empfehlung bei A2-Stau.
 - Auswahl in `lib/fuel.js` mit Unit-Tests; `get-fuel` ist nur noch der Abruf (mit 8-s-Timeout) und liefert `{ diesel, e10, note }` je mit Name, Preis, Koordinaten und Umweg.
 
 ## [v0.4.3] - 2026-12-08
