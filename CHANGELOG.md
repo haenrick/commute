@@ -12,6 +12,13 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - **Live-Stau an einer Dauerbaustelle** macht diese akut (rot statt eingeklappt).
 - **Reihenfolge:** dringlich zuerst, dann entlang der Strecke in Fahrtrichtung.
 
+### 🛡️ Robuster und sicherer (aus dem Review)
+- **App funktioniert auch ohne Google:** Wetter, Sprit und Meldungen laden sofort; das Google-Skript lädt async. Kommt es nicht (Werbeblocker, schlechtes Netz), steht „Fahrzeiten gerade nicht verfügbar“ statt einer leeren App mit ewigem „Lädt …“.
+- **Kein Mix der Richtungen mehr:** Antworten, die nach einem Richtungswechsel noch für die alte Richtung ankommen, werden verworfen; beim Umschalten werden die alten Fahrzeiten sofort ausgeblendet.
+- **Regen-% für die richtige Stunde:** Open-Meteo wird in Europe/Berlin abgefragt (vorher GMT, also 1 bzw. im Sommer 2 Stunden verschoben).
+- **Google-Abfragen:** die drei Vergleichsrouten parallel statt nacheinander; Fehler einer Route bringen die Anzeige nicht mehr zum Absturz.
+- **Functions nehmen nur `dir=H-BS` oder `BS-H` an,** alles andere gibt 400 ohne Aufruf der externen APIs. Vorher erzeugte jeder Zufallswert einen eigenen CDN-Cache-Eintrag und einen Aufruf bei TomTom bzw. Tankerkönig.
+
 ### 🧰 Technik
 - Neue Function `get-meldungen` holt beide Quellen parallel, führt zusammen und meldet je Quelle `ok`/`error`; ersetzt `get-autobahn` und `get-traffic`. Gecacht wird nur eine vollständige Antwort (3 Min.).
 - Tests mit einer echten Lage vom 08.12.2026 (`lib/fixtures`) und einem nachgebauten Ausfall von TomTom.

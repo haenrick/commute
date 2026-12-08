@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28"></script>
+    <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBdgzjKdat5DRahX-02F2LxhaPiSGq6N28"></script>
     <style>
         [x-cloak] {
             display: none !important;
@@ -301,11 +301,9 @@
                 },
 
                 // Alpine ruft init() automatisch auf (kein x-init nötig, sonst läuft es doppelt).
+                // Nicht auf Google warten: Wetter, Sprit und Meldungen laden sofort,
+                // die Fahrzeiten kommen, sobald das (async geladene) Google-Skript da ist.
                 init() {
-                    if (typeof google === 'undefined') {
-                        setTimeout(() => this.init(), 500);
-                        return;
-                    }
                     this.updateAll();
                     // Minütlich prüfen, ob der Stand veraltet ist (nur Anzeige, keine Abfrage).
                     setInterval(() => { this.now = Date.now(); }, 60e3);
@@ -329,12 +327,17 @@
                 REFRESH_AFTER: 5 * 60e3,
                 STALE_AFTER: 15 * 60e3,
                 SOURCE_TIMEOUT: 12e3,
+                GOOGLE_WAIT: 8e3,
+                updateSeq: 0,
 
                 fetchJson(url, force) {
                     return fetch(url, force ? { cache: 'no-cache' } : {}).then(r => r.json());
                 },
 
                 async updateAll(force = false) {
+                    // Nur der jüngste Lauf setzt Stand und Knopf zurück (z. B. bei
+                    // schnellem Richtungswechsel laufen zwei gleichzeitig).
+                    const seq = ++this.updateSeq;
                     this.loading = true;
                     try {
                         // Jede Quelle höchstens 12 s: hängt eine (z. B. Google ruft bei
@@ -347,20 +350,35 @@
                             this.getMeldungen(force)
                         ].map(limit));
                     } catch (e) { console.error("Update Fehler:", e); }
+                    if (seq !== this.updateSeq) return;
+                    // Google hat nicht (rechtzeitig) geantwortet: sagen statt ewig "Berechne Route..."
+                    if (this.travelTime === '--') this.recommendation = 'Fahrzeiten gerade nicht verfügbar.';
                     this.lastUpdateAt = this.now = Date.now();
                     this.loading = false;
                 },
 
-                setDirection(dir) { this.direction = dir; this.updateAll(); },
+                // Fahrzeiten der anderen Richtung nicht stehen lassen, bis die neuen da sind.
+                setDirection(dir) {
+                    if (dir === this.direction) return;
+                    this.direction = dir;
+                    this.travelTime = this.altTime = this.southTime = '--';
+                    this.recommendation = 'Berechne Route...';
+                    this.updateAll();
+                },
 
                 async getWeather(force = false) {
                     if (!force && Date.now() - this.weatherAt < this.WEATHER_TTL) return;
                     try {
-                        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.32&longitude=10.23&current=temperature_2m,weather_code&hourly=precipitation_probability&forecast_days=1');
+                        // timezone: sonst liefert Open-Meteo die Stunden in GMT (Regen-% eine
+                        // bzw. im Sommer zwei Stunden verschoben).
+                        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.32&longitude=10.23&current=temperature_2m,weather_code&hourly=precipitation_probability&forecast_days=1&timezone=Europe%2FBerlin');
                         const data = await res.json();
                         this.temp = Math.round(data.current.temperature_2m);
                         this.weatherCode = data.current.weather_code;
-                        this.rainProb = data.hourly.precipitation_probability[new Date().getHours()];
+                        // Stunde von Open-Meteo selbst ("2026-12-08T17:15" -> "2026-12-08T17:00")
+                        const hour = data.current.time && data.hourly.time
+                            ? data.hourly.time.indexOf(data.current.time.slice(0, 13) + ':00') : -1;
+                        this.rainProb = data.hourly.precipitation_probability[hour >= 0 ? hour : new Date().getHours()];
                         this.weatherAt = Date.now();
                     } catch (e) { }
                 },
@@ -368,8 +386,10 @@
                 async getFuelPrices(force = false) {
                     // Wir brauchen keine IDs mehr sammeln!
                     // Wir senden einfach die aktuelle Richtung an das Backend.
+                    const dir = this.direction;
                     try {
-                        const data = await this.fetchJson(`/.netlify/functions/get-fuel?dir=${this.direction}`, force);
+                        const data = await this.fetchJson(`/.netlify/functions/get-fuel?dir=${dir}`, force);
+                        if (this.direction !== dir) return; // inzwischen umgeschaltet
 
                         // Prüfen ob 'best' existiert UND ob Preise Zahlen sind
                         if (data.status === 'ok' && data.best) {
@@ -390,6 +410,7 @@
                             this.bestStationLng = null;
                         }
                     } catch (e) {
+                        if (this.direction !== dir) return;
                         console.error("Sprit Fehler:", e);
                         this.bestStationName = "Fehler beim Laden";
                         this.bestStationLat = null;
@@ -400,8 +421,10 @@
                 async getMeldungen(force = false) {
                     const AUTOBAHN_DOWN = 'Baustellen-Daten der Autobahn GmbH gerade nicht verfügbar';
                     const TOMTOM_DOWN = 'TomTom-Meldungen gerade nicht verfügbar';
+                    const dir = this.direction;
                     try {
-                        const data = await this.fetchJson(`/.netlify/functions/get-meldungen?dir=${this.direction}`, force);
+                        const data = await this.fetchJson(`/.netlify/functions/get-meldungen?dir=${dir}`, force);
+                        if (this.direction !== dir) return; // inzwischen umgeschaltet
                         const src = data.sources || {};
                         const ok = name => data.status !== 'error' && src[name] && src[name].status === 'ok';
                         this.meldungen = data.notices || [];
@@ -411,6 +434,7 @@
                             ? 'Stand ' + new Date(data.fetchedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
                             : '';
                     } catch (e) {
+                        if (this.direction !== dir) return;
                         console.error("Meldungen Fehler:", e);
                         this.meldungen = [];
                         this.meldungenStand = '';
@@ -419,8 +443,17 @@
                     }
                 },
 
+                // Wartet höchstens GOOGLE_WAIT auf das async geladene Google-Skript.
+                async waitForGoogle() {
+                    const until = Date.now() + this.GOOGLE_WAIT;
+                    while (typeof google === 'undefined' || !google.maps || !google.maps.DistanceMatrixService) {
+                        if (Date.now() > until) return false;
+                        await new Promise(r => setTimeout(r, 200));
+                    }
+                    return true;
+                },
+
                 async getGoogleData(force = false) {
-                    if (typeof google === 'undefined') return;
                     const dir = this.direction;
                     const cached = this.googleCache[dir];
                     if (!force && cached && Date.now() - cached.at < this.GOOGLE_TTL) {
@@ -428,45 +461,43 @@
                         this.calculateBest();
                         return;
                     }
+                    if (!(await this.waitForGoogle())) {
+                        if (this.direction === dir) this.recommendation = 'Fahrzeiten gerade nicht verfügbar (Google lädt nicht).';
+                        return;
+                    }
                     const service = new google.maps.DistanceMatrixService();
-                    const origin = this.direction === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
-                    const destination = this.direction === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
+                    const origin = dir === 'H-BS' ? 'Walter-Flex-Strasse, Hannover' : 'Virchowstraße, Braunschweig';
+                    const destination = dir === 'H-BS' ? 'Virchowstraße, Braunschweig' : 'Walter-Flex-Strasse, Hannover';
                     const waypoint = 'Hildesheim';
+                    // Eine Abfrage -> Element der Matrix, oder null bei Fehler
+                    const matrix = req => new Promise(resolve => service.getDistanceMatrix(
+                        { origins: [req.from], destinations: [req.to], travelMode: 'DRIVING', ...req.options },
+                        (res, status) => {
+                            const el = status === 'OK' && res.rows[0] && res.rows[0].elements[0];
+                            resolve(el && el.status === 'OK' ? el : null);
+                        }));
+                    const minutes = d => Math.round(d.value / 60);
 
-                    return new Promise((resolve) => {
-                        service.getDistanceMatrix({
-                            origins: [origin], destinations: [destination],
-                            travelMode: 'DRIVING', drivingOptions: { departureTime: new Date() }
-                        }, (res1, stat1) => {
-                            if (stat1 === 'OK') {
-                                this.travelTime = Math.round(res1.rows[0].elements[0].duration_in_traffic.value / 60);
-                                service.getDistanceMatrix({
-                                    origins: [origin], destinations: [destination],
-                                    travelMode: 'DRIVING', avoidHighways: true
-                                }, (res2, stat2) => {
-                                    if (stat2 === 'OK') this.altTime = Math.round(res2.rows[0].elements[0].duration.value / 60);
-                                    service.getDistanceMatrix({
-                                        origins: [origin], destinations: [waypoint], travelMode: 'DRIVING'
-                                    }, (res3a, stat3a) => {
-                                        service.getDistanceMatrix({
-                                            origins: [waypoint], destinations: [destination], travelMode: 'DRIVING'
-                                        }, (res3b, stat3b) => {
-                                            if (stat3a === 'OK' && stat3b === 'OK') {
-                                                this.southTime = Math.round((res3a.rows[0].elements[0].duration.value + res3b.rows[0].elements[0].duration.value) / 60);
-                                            }
-                                            this.calculateBest();
-                                            // Nur speichern, wenn die Richtung noch stimmt
-                                            if (this.direction === dir) {
-                                                this.googleCache[dir] = { at: Date.now(), values: {
-                                                    travelTime: this.travelTime, altTime: this.altTime, southTime: this.southTime } };
-                                            }
-                                            resolve();
-                                        });
-                                    });
-                                });
-                            } else resolve();
-                        });
-                    });
+                    const main = await matrix({ from: origin, to: destination, options: { drivingOptions: { departureTime: new Date() } } });
+                    if (this.direction !== dir) return; // inzwischen umgeschaltet
+                    if (!main) {
+                        this.recommendation = 'Fahrzeiten gerade nicht verfügbar.';
+                        return;
+                    }
+                    const [alt, south1, south2] = await Promise.all([
+                        matrix({ from: origin, to: destination, options: { avoidHighways: true } }),
+                        matrix({ from: origin, to: waypoint }),
+                        matrix({ from: waypoint, to: destination }),
+                    ]);
+                    if (this.direction !== dir) return;
+                    const values = {
+                        travelTime: minutes(main.duration_in_traffic || main.duration),
+                        altTime: alt ? minutes(alt.duration) : '--',
+                        southTime: south1 && south2 ? minutes({ value: south1.duration.value + south2.duration.value }) : '--',
+                    };
+                    Object.assign(this, values);
+                    this.calculateBest();
+                    this.googleCache[dir] = { at: Date.now(), values };
                 },
 
                 calculateBest() {

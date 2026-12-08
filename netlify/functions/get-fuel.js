@@ -1,7 +1,8 @@
-const { json } = require('../../lib/http');
+const { json, directionOf, badRequest } = require('../../lib/http');
 
 exports.handler = async (event) => {
-    const direction = event.queryStringParameters.dir || "H-BS";
+    const direction = directionOf(event);
+    if (!direction) return badRequest('dir muss H-BS oder BS-H sein');
     const apiKey = process.env.TK_API_KEY ? process.env.TK_API_KEY.trim() : null;
 
     if (!apiKey) {

@@ -8,7 +8,7 @@
 const { buildNotices, fetchRaw } = require('../../lib/autobahn');
 const { buildUrl, toReports } = require('../../lib/tomtom');
 const { mergeNotices } = require('../../lib/merge');
-const { json } = require('../../lib/http');
+const { json, directionOf, badRequest } = require('../../lib/http');
 
 // Warmer Lambda-Container: Antworten der Autobahn-API 5 Minuten wiederverwenden.
 let autobahnCache = null;
@@ -36,7 +36,8 @@ async function loadTomTom() {
 }
 
 exports.handler = async (event) => {
-    const dir = (event.queryStringParameters && event.queryStringParameters.dir) === 'BS-H' ? 'BS-H' : 'H-BS';
+    const dir = directionOf(event);
+    if (!dir) return badRequest('dir muss H-BS oder BS-H sein');
     const now = new Date();
     const [ab, tt] = await Promise.allSettled([loadAutobahn(), loadTomTom()]);
 
