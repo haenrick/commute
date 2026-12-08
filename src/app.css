@@ -1,0 +1,12 @@
+/* Quelle für public/app.css (npm run build). Tailwind v3 wie früher über den Play-CDN. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+[x-cloak] {
+    display: none !important;
+}
+
+.bg-app {
+    background: radial-gradient(circle at top right, #1e293b, #020617);
+}

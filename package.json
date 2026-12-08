@@ -1,11 +1,9 @@
 {
   "name": "commutesync",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "description": "Pendler App Hannover-Braunschweig",
-  "dependencies": {
-    "axios": "^1.6.0"
-  },
   "scripts": {
+    "build": "tailwindcss -i src/app.css -o public/app.css --minify && cp node_modules/alpinejs/dist/cdn.min.js public/alpine.min.js",
     "test": "playwright test",
     "test:unit": "TZ=UTC node --test lib/*.test.js",
     "test:ui": "playwright test --ui",
@@ -14,6 +12,8 @@
   "devDependencies": {
     "@playwright/test": "^1.58.0",
     "@types/node": "^25.0.10",
-    "http-server": "^14.1.1"
+    "alpinejs": "3.17.6",
+    "http-server": "^14.1.1",
+    "tailwindcss": "3.4.19"
   }
 }
