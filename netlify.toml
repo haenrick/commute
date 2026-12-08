@@ -1,0 +1,7 @@
+# Netlify: nur public/ wird veröffentlicht; CSS und Alpine entstehen beim Deploy (npm run build).
+[build]
+  command = "npm run build"
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"

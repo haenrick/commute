@@ -78,7 +78,7 @@ export default defineConfig({
   /* Run your local dev server before starting the tests */
   /* CRITICAL: This is required for CI (GitHub Actions) to have a target to test against. */
   webServer: {
-    command: 'npx http-server -p 8081 .',
+    command: 'npm run build && npx http-server -p 8081 -c-1 public',
     url: 'http://localhost:8081',
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,

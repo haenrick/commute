@@ -3,6 +3,21 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 
+## [v0.5.0] - unveröffentlicht
+
+### 🛡️ Nur noch die App öffentlich
+- **Netlify veröffentlicht nur `public/`:** Bisher war der ganze Repo-Ordner abrufbar (`package.json`, CHANGELOG, README, Function-Code, Tests, Fixtures, die alte `indexv1.html`). `indexv1.html` ist gelöscht.
+- **Sicherheits-Header:** Content-Security-Policy (nur die Dienste, die die App nutzt), Referrer-Policy und `nosniff`. Kein Inline-Skript mehr; die App-Logik steht in `public/app.js`.
+- **Keine Bibliotheken mehr von CDNs:** Alpine (fest 3.17.6) und das CSS werden von der eigenen Seite geladen. Vorher kam Alpine als „irgendeine 3.x“ von jsDelivr und Tailwind als Play-CDN, das das CSS erst im Browser erzeugt.
+
+### ⚡ Schneller
+- Tailwind wird beim Deploy zu einer 12-KB-CSS-Datei gebaut, statt im Browser. Favicon von 863 KB auf 4 KB verkleinert.
+
+### 🧰 Technik
+- `netlify.toml` mit Build-Befehl (`npm run build`), Publish- und Functions-Ordner; vorher nur in der Netlify-Oberfläche (leer).
+- Neue Tests: `lib/deploy.test.js` (was veröffentlicht wird, Header, feste Versionen) und `tests/csp.spec.ts` (App läuft unter der echten CSP ohne Verstöße).
+- `axios` entfernt (ungenutzt). README auf Deutsch und aktuellem Stand.
+
 ## [v0.4.4] - 2026-12-08
 
 ### ⛽ Tanken: richtige Station, richtiger Preis

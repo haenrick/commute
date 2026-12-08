@@ -12,3 +12,7 @@ node_modules/
 
 # Netlify CLI (Site-Verknüpfung, lokale Functions)
 .netlify/
+
+# Build-Ergebnis (npm run build)
+public/app.css
+public/alpine.min.js
