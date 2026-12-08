@@ -12,6 +12,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 
 ### ⚡ Schneller
 - Tailwind wird beim Deploy zu einer 12-KB-CSS-Datei gebaut, statt im Browser. Favicon von 863 KB auf 4 KB verkleinert.
+- Gemessen im iPhone-Format mit leerem Cache (Median aus 5 Läufen): erstes Bild nach ~440 ms statt ~800 ms.
 
 ### 🧰 Technik
 - `netlify.toml` mit Build-Befehl (`npm run build`), Publish- und Functions-Ordner; vorher nur in der Netlify-Oberfläche (leer).
