@@ -1,7 +1,7 @@
 // CommuteSync – App-Logik (Alpine-Komponente), geladen von index.html
 function commuteApp() {
     return {
-        version: '0.5.0', // muss zu package.json und CHANGELOG passen (npm run test:unit)
+        version: '0.5.1', // muss zu package.json und CHANGELOG passen (npm run test:unit)
         direction: 'H-BS',
         loading: false,
         travelTime: '--',
@@ -62,10 +62,27 @@ function commuteApp() {
             'BS-H': ['85871f39-67d4-42b7-8495-2079f89e4722', '2a884e1b-4e8a-49e0-8438-b7696417537e', '00060411-0001-4444-8888-000000000001']
         },
 
-        get weatherIcon() {
-            if (this.weatherCode === 0) return '☀️';
-            if (this.weatherCode < 4) return '⛅';
-            return '🌧️';
+        // WMO-Wettercodes laut Open-Meteo-Doku (open-meteo.com/en/docs): Zeichen + Beschreibung
+        get weather() {
+            const c = Number(this.weatherCode);
+            if (c === 0) return { icon: '☀️', text: 'Klar' };
+            if (c === 1) return { icon: '🌤️', text: 'Überwiegend klar' };
+            if (c === 2) return { icon: '⛅', text: 'Teilweise bewölkt' };
+            if (c === 3) return { icon: '☁️', text: 'Bedeckt' };
+            if (c === 45) return { icon: '🌫️', text: 'Nebel' };
+            if (c === 48) return { icon: '🌫️', text: 'Nebel mit Reif – Glättegefahr' };
+            if (c >= 51 && c <= 55) return { icon: '🌦️', text: 'Nieselregen' };
+            if (c === 56 || c === 57 || c === 66 || c === 67) return { icon: '🧊', text: 'Gefrierender Regen – Glatteis' };
+            if ((c >= 61 && c <= 65) || (c >= 80 && c <= 82)) return { icon: '🌧️', text: c >= 80 ? 'Regenschauer' : 'Regen' };
+            if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { icon: '🌨️', text: c >= 85 ? 'Schneeschauer' : 'Schnee' };
+            if (c >= 95 && c <= 99) return { icon: '⛈️', text: c === 96 || c === 99 ? 'Gewitter mit Hagel' : 'Gewitter' };
+            return { icon: '🌡️', text: 'Wetter unbekannt' };
+        },
+        get weatherIcon() { return this.weather.icon; },
+        // Die schnellere Alternative steht oben (unbekannte Zeit zählt als langsam).
+        get altFirst() {
+            const a = parseInt(this.altTime), s = parseInt(this.southTime);
+            return isNaN(s) || (!isNaN(a) && a <= s);
         },
 
         // Preis wie an der Zapfsäule: 1,92⁹ (nicht auf 2,00 gerundet)

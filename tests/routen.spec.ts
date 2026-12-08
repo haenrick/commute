@@ -57,3 +57,24 @@ test('Stau auf der A2: Empfehlung A7/A39, Gegenrichtung über die westliche Fahr
     const bsh = reqs.filter((r: any) => r.from.startsWith('Virchow') || r.to.startsWith('Walter'));
     expect(bsh.filter((r: any) => r.to === '52.09566,10.18200' || r.from === '52.09566,10.18200')).toHaveLength(2);
 });
+
+// Die schnellere Alternative steht oben (Position auf dem Bildschirm).
+const yOf = async (page: any, label: string) => (await page.locator(`text=${label}`).boundingBox())!.y;
+
+test('schnellere Alternative oben: A7/A39 vor B65, wenn schneller', async ({ page }) => {
+    await page.route(u => u.hostname === 'maps.googleapis.com' && u.pathname === '/maps/api/js', route =>
+        route.fulfill({ contentType: 'text/javascript', body: googleStub({ a2: 53, b65: 66, leg1: 37, leg2: 22 }) }));
+    await page.goto(APP_URL);
+    await expect(page.locator('text=59 min')).toBeVisible();
+    expect(await yOf(page, 'Südumweg A7/A39:')).toBeLessThan(await yOf(page, 'Alternative B65:'));
+    expect(await yOf(page, 'Alternative B65:')).toBeLessThan((await page.locator('[x-text="recommendation"]').boundingBox())!.y);
+});
+
+test('schnellere Alternative oben: B65 vor A7/A39, wenn schneller', async ({ page }) => {
+    await page.route(u => u.hostname === 'maps.googleapis.com' && u.pathname === '/maps/api/js', route =>
+        route.fulfill({ contentType: 'text/javascript', body: googleStub({ a2: 90, b65: 70, leg1: 45, leg2: 35 }) }));
+    await page.goto(APP_URL);
+    await expect(page.locator('text=80 min')).toBeVisible();
+    expect(await yOf(page, 'Alternative B65:')).toBeLessThan(await yOf(page, 'Südumweg A7/A39:'));
+    await expect(page.locator('[x-text="recommendation"]')).toHaveText('🚨 Nimm die B65! Ersparnis: 20 Min.');
+});

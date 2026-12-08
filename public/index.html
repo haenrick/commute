@@ -47,7 +47,7 @@
             <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest mb-3">Wetter</p>
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <span class="text-3xl" x-text="weatherIcon">☀️</span>
+                    <span class="text-3xl" x-text="weatherIcon" :title="weather.text" :aria-label="weather.text" role="img">☀️</span>
                     <p class="text-2xl font-bold text-white"><span x-text="temp">--</span>°C</p>
                 </div>
                 <div class="flex items-center gap-2">
@@ -68,16 +68,16 @@
                 <span class="text-xl text-slate-500 italic">min</span>
             </div>
 
-            <div class="space-y-3">
-                <div class="flex justify-between items-center bg-black/30 p-3 rounded-xl border border-white/5">
+            <div class="flex flex-col gap-3">
+                <div class="flex justify-between items-center bg-black/30 p-3 rounded-xl border border-white/5" :class="altFirst ? 'order-1' : 'order-2'">
                     <span class="text-xs text-slate-400">Alternative B65:</span>
                     <span class="font-bold text-sm text-white" x-text="altTime + ' min'">-- min</span>
                 </div>
-                <div class="flex justify-between items-center bg-black/30 p-3 rounded-xl border border-white/5">
+                <div class="flex justify-between items-center bg-black/30 p-3 rounded-xl border border-white/5" :class="altFirst ? 'order-2' : 'order-1'">
                     <span class="text-xs text-slate-400">Südumweg A7/A39:</span>
                     <span class="font-bold text-sm text-white" x-text="southTime + ' min'">-- min</span>
                 </div>
-                <div class="p-4 bg-blue-600/20 rounded-xl border border-blue-500/30 text-blue-300 font-bold text-xs"
+                <div class="order-3 p-4 bg-blue-600/20 rounded-xl border border-blue-500/30 text-blue-300 font-bold text-xs"
                     x-text="recommendation"></div>
             </div>
         </div>
