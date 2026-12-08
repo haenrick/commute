@@ -7,7 +7,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 
 ### 📱 Als App installierbar (PWA)
 - **Web-App-Manifest** mit Name, Icons (192/512 px) und Vollbild-Modus: „Zum Startbildschirm hinzufügen“ legt CommuteSync wie eine App ab, auf Android auch per Installieren-Hinweis.
-- Theme-Farbe und eigenes Touch-Icon (180 px) fürs iPhone.
+- Theme-Farbe und eigenes Touch-Icon (180 px) fürs iPhone; `_headers` liefert das Manifest als `application/manifest+json` aus.
 
 ### ✨ Verbesserungen
 - **Keine falsche Entwarnung mehr:** Fällt TomTom oder die Autobahn GmbH aus, steht das gelb im Kasten „Auf deiner Strecke“. „Gerade nichts los“ erscheint nur noch, wenn beide Quellen geantwortet haben; antwortet nur eine, sagt der Text, von welcher die Entwarnung stammt.
