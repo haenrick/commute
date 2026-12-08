@@ -3,7 +3,7 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 
-## [v0.5.0] - unveröffentlicht
+## [v0.5.0] - 2026-12-08
 
 ### 🛡️ Nur noch die App öffentlich
 - **Netlify veröffentlicht nur `public/`:** Bisher war der ganze Repo-Ordner abrufbar (`package.json`, CHANGELOG, README, Function-Code, Tests, Fixtures, die alte `indexv1.html`). `indexv1.html` ist gelöscht.
