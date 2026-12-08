@@ -94,7 +94,7 @@
         <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 mb-6">
             <div class="flex items-center justify-between mb-3">
                 <div class="flex items-center gap-2">
-                    <span x-show="hasAlerts" class="animate-pulse text-red-500 text-xs">●</span>
+                    <span x-show="hasUrgent" class="animate-pulse text-red-500 text-xs">●</span>
                     <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Auf deiner Strecke</p>
                 </div>
                 <span class="text-[10px] text-slate-400 font-mono" x-text="meldungenStand"></span>
@@ -113,7 +113,7 @@
                         <span class="text-2xl" x-text="n.icon"></span>
                         <div class="min-w-0">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-xs font-bold" :class="n.level === 'soon' ? 'text-orange-400' : 'text-red-400'" x-text="n.title"></span>
+                                <span class="text-xs font-bold" :class="n.level === 'soon' ? 'text-orange-400' : n.minor ? 'text-yellow-300' : 'text-red-400'" x-text="n.title"></span>
                                 <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-show="n.badge" x-text="n.badge"></span>
                                 <template x-for="src in n.sources" :key="src">
                                     <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800/50 text-slate-500 border border-slate-800" x-text="src"></span>
@@ -268,6 +268,8 @@
                     return 'Stand ' + t + (this.isStale ? ' · veraltet' : '');
                 },
                 get hasAlerts() { return this.mainItems.length > 0; },
+                // Roter Punkt nur für Akutes, nicht für leichte Staus (< 5 Min.)
+                get hasUrgent() { return this.mainItems.some(n => !n.minor); },
 
                 stations: {
                     'H-BS': ['51d4b466-a095-1aa0-e100-800054595775', '479c7205-f938-4e56-9e90-21a4f0013b5d', '83492751-247f-44a6-9762-b918731362e6'],
@@ -428,6 +430,7 @@
 
                 async getMeldungen(force = false) {
                     const AUTOBAHN_DOWN = 'Baustellen-Daten der Autobahn GmbH gerade nicht verfügbar';
+                    const AUTOBAHN_PARTIAL = 'Baustellen-Daten der Autobahn GmbH gerade unvollständig';
                     const TOMTOM_DOWN = 'TomTom-Meldungen gerade nicht verfügbar';
                     const dir = this.direction;
                     try {
@@ -436,9 +439,10 @@
                         const src = data.sources || {};
                         const ok = name => data.status !== 'error' && src[name] && src[name].status === 'ok';
                         this.meldungen = data.notices || [];
-                        this.autobahnError = ok('autobahn') ? '' : AUTOBAHN_DOWN;
+                        const partial = data.status !== 'error' && src.autobahn && src.autobahn.status === 'partial';
+                        this.autobahnError = ok('autobahn') ? '' : partial ? AUTOBAHN_PARTIAL : AUTOBAHN_DOWN;
                         this.trafficError = ok('tomtom') ? '' : TOMTOM_DOWN;
-                        this.meldungenStand = data.fetchedAt && ok('autobahn')
+                        this.meldungenStand = data.fetchedAt && (ok('autobahn') || partial)
                             ? 'Stand ' + new Date(data.fetchedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
                             : '';
                     } catch (e) {

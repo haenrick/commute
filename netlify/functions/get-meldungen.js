@@ -10,12 +10,16 @@ const { buildUrl, toReports } = require('../../lib/tomtom');
 const { mergeNotices } = require('../../lib/merge');
 const { json, directionOf, badRequest } = require('../../lib/http');
 
-// Warmer Lambda-Container: Antworten der Autobahn-API 5 Minuten wiederverwenden.
+// Warmer Lambda-Container: Antworten der Autobahn-API 5 Minuten wiederverwenden,
+// unvollständige (einzelne Abfragen fehlgeschlagen) nur 1 Minute.
 let autobahnCache = null;
 const AUTOBAHN_CACHE_MS = 5 * 60e3;
+const AUTOBAHN_PARTIAL_CACHE_MS = 60e3;
+const TOMTOM_TIMEOUT_MS = 8000;
 
 async function loadAutobahn() {
-    if (!autobahnCache || Date.now() - autobahnCache.at > AUTOBAHN_CACHE_MS) {
+    const maxAge = autobahnCache && autobahnCache.raw.missing.length ? AUTOBAHN_PARTIAL_CACHE_MS : AUTOBAHN_CACHE_MS;
+    if (!autobahnCache || Date.now() - autobahnCache.at > maxAge) {
         autobahnCache = { at: Date.now(), raw: await fetchRaw() };
     }
     return autobahnCache;
@@ -26,9 +30,10 @@ async function loadTomTom() {
     if (!key) throw new Error('TOMTOM_API_KEY fehlt');
     let res;
     try {
-        res = await fetch(buildUrl(key));
+        res = await fetch(buildUrl(key), { signal: AbortSignal.timeout(TOMTOM_TIMEOUT_MS) });
     } catch (e) {
-        throw new Error('TomTom nicht erreichbar'); // Fehlertext könnte die URL mit Key enthalten
+        // Fehlertext könnte die URL mit Key enthalten
+        throw new Error(e.name === 'TimeoutError' ? 'TomTom antwortet nicht' : 'TomTom nicht erreichbar');
     }
     // Statuscode reicht zur Diagnose; die URL enthält den Key und wird nie ausgegeben.
     if (!res.ok) throw new Error(`TomTom antwortet mit ${res.status}`);
@@ -42,7 +47,9 @@ exports.handler = async (event) => {
     const [ab, tt] = await Promise.allSettled([loadAutobahn(), loadTomTom()]);
 
     const sources = {
-        autobahn: ab.status === 'fulfilled' ? { status: 'ok' } : { status: 'error', error: ab.reason.message },
+        autobahn: ab.status !== 'fulfilled' ? { status: 'error', error: ab.reason.message }
+            : ab.value.raw.missing.length ? { status: 'partial', missing: ab.value.raw.missing }
+            : { status: 'ok' },
         tomtom: tt.status === 'fulfilled' ? { status: 'ok' } : { status: 'error', error: tt.reason.message },
     };
     let notices = [];

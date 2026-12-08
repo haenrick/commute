@@ -126,6 +126,20 @@ test.describe('Fuel Prices Feature', () => {
         await expect(page.locator('text=Gerade nichts los')).toBeHidden();
     });
 
+    test('Leichter Stau gelb ohne roten Punkt; Autobahn-Daten unvollständig', async ({ page }) => {
+        await page.route('**/.netlify/functions/get-meldungen*', async route => {
+            await route.fulfill({ json: { status: 'partial',
+                sources: { autobahn: { status: 'partial', missing: ['A39/closure'] }, tomtom: { status: 'ok' } },
+                notices: [{ level: 'now', icon: '🐌', title: 'Stau A2/E30', badge: 'Jetzt', minor: true,
+                    text: 'Lehrte-Ost (A2) → Hämelerwald (A2): Stau (+2 Min.)', sources: ['TomTom'], extra: [] }] } });
+        });
+        await page.goto(APP_URL);
+        await expect(page.locator('text=Stau A2/E30')).toHaveClass(/text-yellow-300/);
+        await expect(page.locator('span.animate-pulse.text-red-500')).toBeHidden();
+        await expect(page.locator('text=⚠️ Baustellen-Daten der Autobahn GmbH gerade unvollständig')).toBeVisible();
+        await expect(page.locator('text=Gerade nichts los')).toBeHidden();
+    });
+
     test('Visual Regression - Dashboard Layout', async ({ page }) => {
         // Consistent mock for screenshot
         await page.route('**/.netlify/functions/get-fuel*', async route => {

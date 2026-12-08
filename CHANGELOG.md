@@ -14,6 +14,12 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - **Karte** zeigt beide Stationen (D und E), oder eine, wenn es dieselbe ist.
 - **Klare Hinweise** statt „Keine Stationen gefunden (…)“: keine offene Station an der Strecke, keine Preise gemeldet oder Tankerkönig nicht erreichbar.
 
+### 🚦 Meldungen
+- **Leichte Staus nicht mehr rot:** Staus unter 5 Min. Verzögerung erscheinen gelb, nach den akuten, und lösen keinen roten Punkt aus (vorher z. B. „Stau +2 Min.“ rot als akut). Meldet TomTom am selben Ort einen größeren Stau, wird die Meldung wieder rot.
+- **TomTom-Meldungen mit Abzeichen** „Jetzt“ bzw. „Dauer“ wie die der Autobahn GmbH.
+- **Autobahn GmbH teilweise nutzen:** Fällt eine der 9 Abfragen (3 Autobahnen × 3 Arten) aus, kommen die anderen trotzdem, mit dem Hinweis „gerade unvollständig“. Vorher fiel dann die ganze Quelle aus.
+- **Zeitlimits:** 5 s je Autobahn-Abfrage (jetzt parallel), 8 s für TomTom und Tankerkönig. Eine hängende API hält die App nicht mehr auf.
+
 ### 🧰 Technik
 - Auswahl in `lib/fuel.js` mit Unit-Tests; `get-fuel` ist nur noch der Abruf (mit 8-s-Timeout) und liefert `{ diesel, e10, note }` je mit Name, Preis, Koordinaten und Umweg.
 
