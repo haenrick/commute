@@ -3,7 +3,7 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 
-## [v0.4.4] - unveröffentlicht
+## [v0.4.4] - 2026-12-08
 
 ### ⛽ Tanken: richtige Station, richtiger Preis
 - **Nur Stationen an der Strecke:** Empfohlen wird nur, was höchstens 2,5 km neben der Pendelstrecke liegt. Vorher konnte eine billige Station in Salzgitter (fast 10 km abseits, gegen die Fahrtrichtung) gewinnen.
