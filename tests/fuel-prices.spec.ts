@@ -1,17 +1,14 @@
 import { test, expect } from '@playwright/test';
 
 const APP_URL = 'http://localhost:8081';
+const OK_SOURCES = { autobahn: { status: 'ok' }, tomtom: { status: 'ok' } };
 
 test.describe('Fuel Prices Feature', () => {
 
     test.beforeEach(async ({ page }) => {
         // Default mocks to prevent real network calls
-        await page.route('**/.netlify/functions/get-traffic*', async route => {
-            await route.fulfill({ json: { status: 'clean', messages: [] } });
-        });
-
-        await page.route('**/.netlify/functions/get-autobahn*', async route => {
-            await route.fulfill({ json: { status: 'ok', notices: [] } });
+        await page.route('**/.netlify/functions/get-meldungen*', async route => {
+            await route.fulfill({ json: { status: 'ok', sources: OK_SOURCES, notices: [] } });
         });
 
         await page.route('**/.netlify/functions/get-fuel*', async route => {
@@ -107,8 +104,9 @@ test.describe('Fuel Prices Feature', () => {
     });
 
     test('Ausfall von TomTom: Hinweis statt Entwarnung', async ({ page }) => {
-        await page.route('**/.netlify/functions/get-traffic*', async route => {
-            await route.fulfill({ json: { status: 'error', messages: [], error: 'TomTom antwortet mit 403' } });
+        await page.route('**/.netlify/functions/get-meldungen*', async route => {
+            await route.fulfill({ json: { status: 'partial', notices: [],
+                sources: { autobahn: { status: 'ok' }, tomtom: { status: 'error', error: 'TomTom antwortet mit 403' } } } });
         });
         await page.goto(APP_URL);
         await expect(page.locator('text=⚠️ TomTom-Meldungen gerade nicht verfügbar')).toBeVisible();
@@ -117,13 +115,33 @@ test.describe('Fuel Prices Feature', () => {
     });
 
     test('Beide Quellen weg: keine Entwarnung', async ({ page }) => {
-        await page.route('**/.netlify/functions/get-traffic*', route => route.abort());
-        await page.route('**/.netlify/functions/get-autobahn*', route => route.abort());
+        await page.route('**/.netlify/functions/get-meldungen*', route => route.abort());
         await page.goto(APP_URL);
         await expect(page.locator('text=⚠️ TomTom-Meldungen gerade nicht verfügbar')).toBeVisible();
         await expect(page.locator('text=⚠️ Baustellen-Daten der Autobahn GmbH gerade nicht verfügbar')).toBeVisible();
         await expect(page.locator('text=Gerade nichts los')).toBeHidden();
         await expect(page.locator('[x-text="standText"]')).toHaveText(/^Stand \d\d:\d\d$/, { timeout: 30000 });
+    });
+
+    test('Meldung aus beiden Quellen: eine Karte mit TomTom-Ergänzung', async ({ page }) => {
+        await page.route('**/.netlify/functions/get-meldungen*', async route => {
+            await route.fulfill({ json: { status: 'ok', sources: OK_SOURCES, notices: [
+                { level: 'now', icon: '🐌', title: 'Stau Röhrse Nord – Zweidorfer Holz Süd', badge: 'jetzt',
+                  text: 'Jetzt: Stau zwischen Röhrse Nord und Zweidorfer Holz Süd (+51 Min.).',
+                  sources: ['Autobahn GmbH', 'TomTom'],
+                  extra: [{ icon: '🐌', title: 'Stau A2/E30', text: 'Hämelerwald (A2) → Braunschweig-Watenbüttel (A2): Stau (+60 Min.)' }] },
+                { level: 'now', icon: '💥', title: 'Unfall A2/E30', badge: '', text: 'Peine-Ost → Watenbüttel: Unfallaufnahme',
+                  sources: ['TomTom'], extra: [] },
+            ] } });
+        });
+        await page.goto(APP_URL);
+        const karte = page.locator('div.flex.gap-3', { hasText: 'Stau Röhrse Nord' });
+        await expect(karte).toHaveCount(1);
+        await expect(karte.locator('text=Autobahn GmbH')).toBeVisible();
+        await expect(karte.locator('text=TomTom').first()).toBeVisible();
+        await expect(karte.locator('text=Braunschweig-Watenbüttel (A2): Stau (+60 Min.)')).toBeVisible();
+        await expect(page.locator('text=Unfall A2/E30')).toBeVisible();
+        await expect(page.locator('text=Gerade nichts los')).toBeHidden();
     });
 
     test('Visual Regression - Dashboard Layout', async ({ page }) => {

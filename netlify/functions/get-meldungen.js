@@ -1,0 +1,64 @@
+// Meldungen für die Pendelstrecke aus beiden Quellen, zusammengeführt
+// (lib/merge.js), für die gewählte Fahrtrichtung (?dir=H-BS | BS-H).
+//   - Die Autobahn GmbH (verkehr.autobahn.de, ohne Key): Baustellen mit
+//     Zeitfenstern, Sperrungen, Staus
+//   - TomTom Traffic Incidents v5 (TOMTOM_API_KEY): Live-Staus, Unfälle
+// Fällt eine Quelle aus, kommen die Meldungen der anderen trotzdem; `sources`
+// sagt dem Frontend, welche fehlt (keine falsche Entwarnung).
+const { buildNotices, fetchRaw } = require('../../lib/autobahn');
+const { buildUrl, toReports } = require('../../lib/tomtom');
+const { mergeNotices } = require('../../lib/merge');
+const { json } = require('../../lib/http');
+
+// Warmer Lambda-Container: Antworten der Autobahn-API 5 Minuten wiederverwenden.
+let autobahnCache = null;
+const AUTOBAHN_CACHE_MS = 5 * 60e3;
+
+async function loadAutobahn() {
+    if (!autobahnCache || Date.now() - autobahnCache.at > AUTOBAHN_CACHE_MS) {
+        autobahnCache = { at: Date.now(), raw: await fetchRaw() };
+    }
+    return autobahnCache;
+}
+
+async function loadTomTom() {
+    const key = process.env.TOMTOM_API_KEY ? process.env.TOMTOM_API_KEY.trim() : null;
+    if (!key) throw new Error('TOMTOM_API_KEY fehlt');
+    let res;
+    try {
+        res = await fetch(buildUrl(key));
+    } catch (e) {
+        throw new Error('TomTom nicht erreichbar'); // Fehlertext könnte die URL mit Key enthalten
+    }
+    // Statuscode reicht zur Diagnose; die URL enthält den Key und wird nie ausgegeben.
+    if (!res.ok) throw new Error(`TomTom antwortet mit ${res.status}`);
+    return res.json();
+}
+
+exports.handler = async (event) => {
+    const dir = (event.queryStringParameters && event.queryStringParameters.dir) === 'BS-H' ? 'BS-H' : 'H-BS';
+    const now = new Date();
+    const [ab, tt] = await Promise.allSettled([loadAutobahn(), loadTomTom()]);
+
+    const sources = {
+        autobahn: ab.status === 'fulfilled' ? { status: 'ok' } : { status: 'error', error: ab.reason.message },
+        tomtom: tt.status === 'fulfilled' ? { status: 'ok' } : { status: 'error', error: tt.reason.message },
+    };
+    let notices = [];
+    try {
+        const autobahn = ab.status === 'fulfilled' ? buildNotices(ab.value.raw, dir, now) : [];
+        const tomtom = tt.status === 'fulfilled' ? toReports(tt.value, dir) : [];
+        notices = mergeNotices(autobahn, tomtom, dir);
+    } catch (e) {
+        return json({ status: 'error', message: e.message, sources, notices: [] });
+    }
+
+    const complete = sources.autobahn.status === 'ok' && sources.tomtom.status === 'ok';
+    return json({
+        status: complete ? 'ok' : 'partial',
+        fetchedAt: (ab.status === 'fulfilled' ? new Date(ab.value.at) : now).toISOString(),
+        sources,
+        notices,
+    // Nur vollständige Antworten cachen: Ausfälle sollen sich schnell erholen.
+    }, complete ? { cacheSeconds: 180, vary: ['dir'] } : {});
+};

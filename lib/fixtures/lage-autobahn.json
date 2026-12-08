@@ -1,0 +1,1145 @@
+{
+ "fetchedAt": "2026-12-08T16:11:30.485Z",
+ "raw": {
+  "roadworks": [
+   {
+    "identifier": "2026-061859--vi-bs.2026-11-30_20-00-00-000_014.de0",
+    "icon": "warnkegel",
+    "isBlocked": "false",
+    "future": false,
+    "extent": "52.364114903225484,10.103730513087163,52.36361153799233,10.11250880903088",
+    "point": "52.364114903225484,10.103730513087163",
+    "startLcPosition": "98",
+    "impact": {
+     "lower": "Hämelerwald",
+     "upper": "Lehrte-Ost",
+     "symbols": [
+      "SEPARATE",
+      "ARROW_UP",
+      "ARROW_UP",
+      "CLOSED",
+      "BORDER_RIGHT",
+      "CLOSED"
+     ]
+    },
+    "display_type": "SHORT_TERM_ROADWORKS",
+    "subtitle": " Hannover -> Braunschweig",
+    "title": "A2 | Lehrte-Ost - Hämelerwald",
+    "coordinate": {
+     "lat": 52.364114903225484,
+     "long": 10.103730513087163
+    },
+    "description": [
+     "Die Baustelle ist zu folgenden Zeiträumen gültig:",
+     "Jeden Tag zwischen dem 30.11.26 und dem 14.12.26 von 20:00 bis 00:00 Uhr.",
+     "Jeden Tag zwischen dem 01.12.26 und dem 13.12.26 von 00:00 bis 05:00 Uhr.",
+     "",
+     "A2: Hannover -> Braunschweig, zwischen 6.3 km hinter AS Lehrte-Ost und 0.6 km vor AS Hämelerwald",
+     "",
+     "Länge: 0.6 km | Maximale Durchfahrtsbreite: 5.5 m",
+     "",
+     "A2 - LSW Instandsetzung Unfallschaden ASB 3626 026 "
+    ],
+    "routeRecommendation": [],
+    "footer": [],
+    "lorryParkingFeatureIcons": [],
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10.103730513,
+       52.364114903
+      ],
+      [
+       10.1054322,
+       52.363950201
+      ],
+      [
+       10.1066789,
+       52.363853901
+      ],
+      [
+       10.107939,
+       52.363772201
+      ],
+      [
+       10.1092619,
+       52.363704801
+      ],
+      [
+       10.1102838,
+       52.363660601
+      ],
+      [
+       10.112508809,
+       52.363611538
+      ]
+     ]
+    },
+    "_road": "A2"
+   },
+   {
+    "identifier": "2026-063147--vi-bs.2026-12-08_09-00-00-000.devi-zus.2026-12-08_09-00-00-000_008.de7",
+    "icon": "warnkegel",
+    "isBlocked": "false",
+    "future": false,
+    "extent": "52.365919327399716,10.084809237890767,52.365500217321696,10.089161816152139",
+    "point": "52.365919327399716,10.084809237890767",
+    "startLcPosition": "98",
+    "impact": {
+     "lower": "Hämelerwald",
+     "upper": "Lehrte-Ost",
+     "symbols": [
+      "SEPARATE",
+      "ARROW_UP",
+      "ARROW_UP",
+      "CLOSED",
+      "BORDER_RIGHT",
+      "BREAKDOWN_LANE"
+     ]
+    },
+    "display_type": "SHORT_TERM_ROADWORKS",
+    "subtitle": " Hannover -> Braunschweig",
+    "title": "A2 | Lehrte-Ost - Hämelerwald",
+    "coordinate": {
+     "lat": 52.365919327399716,
+     "long": 10.084809237890767
+    },
+    "description": [
+     "Die Baustelle ist zu folgenden Zeiträumen gültig:",
+     "09.12.26 von 09:00 bis 15:00 Uhr",
+     "",
+     "A2: Hannover -> Braunschweig, zwischen 5.0 km hinter AS Lehrte-Ost und 2.2 km vor AS Hämelerwald",
+     "",
+     "Länge: 0.3 km | Maximale Durchfahrtsbreite: 6.5 m",
+     "",
+     "Schutzplankenreparatur"
+    ],
+    "routeRecommendation": [],
+    "footer": [],
+    "lorryParkingFeatureIcons": [],
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10.084809238,
+       52.365919327
+      ],
+      [
+       10.08845,
+       52.365567601
+      ],
+      [
+       10.089161816,
+       52.365500217
+      ]
+     ]
+    },
+    "_road": "A2"
+   },
+   {
+    "identifier": "2026-058347--vi-bs.2026-12-10_09-00-00-000.devi-bs.2026-12-10_09-00-00-000.de3",
+    "icon": "warnkegel",
+    "isBlocked": "false",
+    "future": true,
+    "extent": "52.382142694242944,10.022056482873337,52.390723901603536,9.956222722569501",
+    "point": "52.382142694242944,10.022056482873337",
+    "startLcPosition": "99",
+    "impact": {
+     "lower": "Hannover-Ost",
+     "upper": "Hämelerwald",
+     "symbols": [
+      "SEPARATE",
+      "ARROW_UP",
+      "ARROW_UP",
+      "CLOSED",
+      "BORDER_RIGHT",
+      "CLOSED"
+     ]
+    },
+    "display_type": "SHORT_TERM_ROADWORKS",
+    "subtitle": " Braunschweig -> Hannover",
+    "title": "A2 | Hämelerwald - Hannover-Ost",
+    "coordinate": {
+     "lat": 52.382142694242944,
+     "long": 10.022056482873337
+    },
+    "description": [
+     "Die Baustelle ist zu folgenden Zeiträumen gültig:",
+     "10.12.26 von 09:00 bis 15:00 Uhr",
+     "",
+     "A2: Braunschweig -> Hannover, zwischen 7.1 km hinter AS Hämelerwald und 3.9 km vor AK Hannover-Ost",
+     "",
+     "Länge: 4.62 km | Maximale Durchfahrtsbreite: 7 m",
+     "",
+     "A2 von Hannover-Ost (AK) nach Hämelerwald (AS) Brückenwartung"
+    ],
+    "routeRecommendation": [],
+    "footer": [],
+    "lorryParkingFeatureIcons": [],
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10.022056483,
+       52.382142694
+      ],
+      [
+       10.0219387,
+       52.382176401
+      ],
+      [
+       10.0203683,
+       52.382607601
+      ],
+      [
+       10.0196542,
+       52.382795001
+      ],
+      [
+       10.0187758,
+       52.383022801
+      ],
+      [
+       10.0174479,
+       52.383363101
+      ],
+      [
+       10.0165956,
+       52.383575101
+      ],
+      [
+       10.0158161,
+       52.383763201
+      ],
+      [
+       10.0138839,
+       52.384217101
+      ],
+      [
+       10.012776,
+       52.384469101
+      ],
+      [
+       10.01148,
+       52.384752901
+      ],
+      [
+       10.0068181,
+       52.385747101
+      ],
+      [
+       10.0060896,
+       52.385908301
+      ],
+      [
+       10.0032592,
+       52.386561101
+      ],
+      [
+       10.0022315,
+       52.386802601
+      ],
+      [
+       10.0018726,
+       52.386888401
+      ],
+      [
+       10.0008441,
+       52.387131801
+      ],
+      [
+       9.9987416,
+       52.387602501
+      ],
+      [
+       9.9972005,
+       52.387917001
+      ],
+      [
+       9.9954715,
+       52.388210801
+      ],
+      [
+       9.9942341,
+       52.388401301
+      ],
+      [
+       9.9932941,
+       52.388524101
+      ],
+      [
+       9.9919855,
+       52.388676501
+      ],
+      [
+       9.9906658,
+       52.388817501
+      ],
+      [
+       9.9883944,
+       52.388974001
+      ],
+      [
+       9.9878515,
+       52.389000801
+      ],
+      [
+       9.9864456,
+       52.389078501
+      ],
+      [
+       9.9858562,
+       52.389103601
+      ],
+      [
+       9.9846387,
+       52.389158701
+      ],
+      [
+       9.9830936,
+       52.389231101
+      ],
+      [
+       9.981636,
+       52.389314201
+      ],
+      [
+       9.9795285,
+       52.389448401
+      ],
+      [
+       9.9772037,
+       52.389609901
+      ],
+      [
+       9.9749692,
+       52.389750801
+      ],
+      [
+       9.9741744,
+       52.389794801
+      ],
+      [
+       9.9718326,
+       52.389909901
+      ],
+      [
+       9.9711347,
+       52.389937801
+      ],
+      [
+       9.9707998,
+       52.389951301
+      ],
+      [
+       9.970238,
+       52.389972701
+      ],
+      [
+       9.9672365,
+       52.390069301
+      ],
+      [
+       9.9665317,
+       52.390090101
+      ],
+      [
+       9.9643622,
+       52.390181901
+      ],
+      [
+       9.9629978,
+       52.390245501
+      ],
+      [
+       9.9619161,
+       52.390307201
+      ],
+      [
+       9.9593639,
+       52.390471601
+      ],
+      [
+       9.9573047,
+       52.390630701
+      ],
+      [
+       9.956222723,
+       52.390723902
+      ]
+     ]
+    },
+    "_road": "A2"
+   },
+   {
+    "identifier": "2026-060059--vi-bs.2026-12-17_08-00-00-000_001.de0",
+    "icon": "warnkegel",
+    "isBlocked": "false",
+    "future": true,
+    "extent": "52.36012054667052,10.161709222766113,52.36086055482147,10.154451671885251",
+    "point": "52.36012054667052,10.161709222766113",
+    "startLcPosition": "101",
+    "impact": {
+     "lower": "Röhrse Süd",
+     "upper": "Röhrse Nord",
+     "symbols": [
+      "SEPARATE",
+      "ARROW_UP",
+      "ARROW_UP",
+      "ARROW_UP",
+      "BORDER_RIGHT",
+      "CLOSED"
+     ]
+    },
+    "display_type": "SHORT_TERM_ROADWORKS",
+    "subtitle": " Braunschweig -> Hannover",
+    "title": "A2 | Röhrse Nord - Röhrse Süd",
+    "coordinate": {
+     "lat": 52.36012054667052,
+     "long": 10.161709222766113
+    },
+    "description": [
+     "Die Baustelle ist zu folgenden Zeiträumen gültig:",
+     "17.12.26 von 08:00 bis 17:00 Uhr",
+     "",
+     "A2: Braunschweig -> Hannover, zwischen 0.4 km hinter Röhrse Nord und 0.2 km vor Röhrse Süd",
+     "",
+     "Länge: 0.5 km | Maximale Durchfahrtsbreite: 11 m",
+     "",
+     "A2 Wartungsarbeiten Mautbrücken ID4052-Entstörung"
+    ],
+    "routeRecommendation": [],
+    "footer": [],
+    "lorryParkingFeatureIcons": [],
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10.161709223,
+       52.360120547
+      ],
+      [
+       10.1606759,
+       52.360231101
+      ],
+      [
+       10.1583606,
+       52.360460601
+      ],
+      [
+       10.154451672,
+       52.360860555
+      ]
+     ]
+    },
+    "_road": "A2"
+   },
+   {
+    "identifier": "2026-063147--vi-bs.2026-12-08_09-00-00-000.devi-zus.2026-12-08_09-00-00-000_008.de13",
+    "icon": "warnkegel",
+    "isBlocked": "false",
+    "future": false,
+    "extent": "52.33129667291391,10.442078801509117,52.330940206485316,10.444201492572283",
+    "point": "52.33129667291391,10.442078801509117",
+    "startLcPosition": "106",
+    "impact": {
+     "lower": "Braunschweig-Hafen",
+     "upper": "Braunschweig-Watenbüttel",
+     "symbols": [
+      "SEPARATE",
+      "CLOSED",
+      "ARROW_UP",
+      "ARROW_UP",
+      "BORDER_RIGHT",
+      "BREAKDOWN_LANE"
+     ]
+    },
+    "display_type": "SHORT_TERM_ROADWORKS",
+    "subtitle": " Hannover -> Braunschweig",
+    "title": "A2 | Braunschweig-Watenbüttel - Braunschweig-Hafen",
+    "coordinate": {
+     "lat": 52.33129667291391,
+     "long": 10.442078801509117
+    },
+    "description": [
+     "Die Baustelle ist zu folgenden Zeiträumen gültig:",
+     "10.12.26 von 13:00 bis 15:00 Uhr",
+     "",
+     "A2: Hannover -> Braunschweig, zwischen 1.3 km hinter AS Braunschweig-Watenbüttel und 2.0 km vor AS Braunschweig-Hafen",
+     "",
+     "Länge: 0.15 km | Maximale Durchfahrtsbreite: 6.5 m",
+     "",
+     "Schutzplankenreparatur"
+    ],
+    "routeRecommendation": [],
+    "footer": [],
+    "lorryParkingFeatureIcons": [],
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10.442078802,
+       52.331296673
+      ],
+      [
+       10.444201493,
+       52.330940206
+      ]
+     ]
+    },
+    "_road": "A2"
+   },
+   {
+    "identifier": "2026-063147--vi-bs.2026-12-08_09-00-00-000.devi-zus.2026-12-08_09-00-00-000_008.de11",
+    "icon": "warnkegel",
+    "isBlocked": "false",
+    "future": false,
+    "extent": "52.33551427203459,10.41839406193437,52.335734109062635,10.416670072670646",
+    "point": "52.33551427203459,10.41839406193437",
+    "startLcPosition": "106",
+    "impact": {
+     "lower": "Zweidorfer Holz Nord",
+     "upper": "Braunschweig-Watenbüttel",
+     "symbols": [
+      "SEPARATE",
+      "CLOSED",
+      "ARROW_UP",
+      "ARROW_UP",
+      "BORDER_RIGHT",
+      "BREAKDOWN_LANE"
+     ]
+    },
+    "display_type": "SHORT_TERM_ROADWORKS",
+    "subtitle": " Braunschweig -> Hannover",
+    "title": "A2 | Braunschweig-Watenbüttel - Zweidorfer Holz Nord",
+    "coordinate": {
+     "lat": 52.33551427203459,
+     "long": 10.41839406193437
+    },
+    "description": [
+     "Die Baustelle ist zu folgenden Zeiträumen gültig:",
+     "10.12.26 von 10:00 bis 12:30 Uhr",
+     "",
+     "A2: Braunschweig -> Hannover, zwischen 0.4 km hinter AS Braunschweig-Watenbüttel und 3.7 km vor Zweidorfer Holz Nord",
+     "",
+     "Länge: 0.12 km | Maximale Durchfahrtsbreite: 6.5 m",
+     "",
+     "Schutzplankenreparatur"
+    ],
+    "routeRecommendation": [],
+    "footer": [],
+    "lorryParkingFeatureIcons": [],
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10.418394062,
+       52.335514272
+      ],
+      [
+       10.416670073,
+       52.335734109
+      ]
+     ]
+    },
+    "_road": "A2"
+   },
+   {
+    "identifier": "2026-063147--vi-bs.2026-12-08_09-00-00-000.devi-zus.2026-12-08_09-00-00-000_008.de9",
+    "icon": "warnkegel",
+    "isBlocked": "false",
+    "future": false,
+    "extent": "52.332923929949956,10.434302627592364,52.33330997388145,10.431995318056352",
+    "point": "52.332923929949956,10.434302627592364",
+    "startLcPosition": "107",
+    "impact": {
+     "lower": "Braunschweig-Watenbüttel",
+     "upper": "Braunschweig-Hafen",
+     "symbols": [
+      "SEPARATE",
+      "CLOSED",
+      "ARROW_UP",
+      "ARROW_UP",
+      "BORDER_RIGHT",
+      "BREAKDOWN_LANE"
+     ]
+    },
+    "display_type": "SHORT_TERM_ROADWORKS",
+    "subtitle": " Braunschweig -> Hannover",
+    "title": "A2 | Braunschweig-Hafen - Braunschweig-Watenbüttel",
+    "coordinate": {
+     "lat": 52.332923929949956,
+     "long": 10.434302627592364
+    },
+    "description": [
+     "Die Baustelle ist zu folgenden Zeiträumen gültig:",
+     "10.12.26 von 09:00 bis 10:00 Uhr",
+     "",
+     "A2: Braunschweig -> Hannover, zwischen 2.7 km hinter AS Braunschweig-Hafen und 0.6 km vor AS Braunschweig-Watenbüttel",
+     "",
+     "Länge: 0.16 km | Maximale Durchfahrtsbreite: 6.5 m",
+     "",
+     "Schutzplankenreparatur"
+    ],
+    "routeRecommendation": [],
+    "footer": [],
+    "lorryParkingFeatureIcons": [],
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10.434302628,
+       52.33292393
+      ],
+      [
+       10.431995318,
+       52.333309974
+      ]
+     ]
+    },
+    "_road": "A2"
+   },
+   {
+    "identifier": "2026-047892--vi-bs.2026-09-30_00-00-00-000.devi-zus.2026-09-22_09-00-00-000_011.de2",
+    "icon": "123",
+    "isBlocked": "false",
+    "future": false,
+    "extent": "52.314961511484306,10.513973201300047,52.31375219052928,10.514765479346021",
+    "point": "52.314961511484306,10.513973201300047",
+    "startLcPosition": "1000",
+    "impact": {
+     "symbols": [
+      "SEPARATE",
+      "ARROW_UP",
+      "BORDER_RIGHT",
+      "BREAKDOWN_LANE"
+     ]
+    },
+    "display_type": "ROADWORKS",
+    "subtitle": " AK Braunschweig-Nord (aus Richtung Braunschweig-Hafen)",
+    "title": "AK BS-Nord Tangente A2 auf A391 FR Berlin",
+    "startTimestamp": "2026-09-30T00:00:00+02:00",
+    "coordinate": {
+     "lat": 52.314961511484306,
+     "long": 10.513973201300047
+    },
+    "description": [
+     "Zeitraum dieser Bauphase:",
+     "Beginn: 30.09.26 um 00:00 Uhr",
+     "Ende: 01.01.27 um 00:00 Uhr",
+     "(Ende der Gesamtmaßnahme: 01.01.27)",
+     "",
+     "Abfahrt von der A2: AK Braunschweig-Nord (aus Richtung Braunschweig-Hafen)",
+     "",
+     "Länge: 0.15 km | Maximale Durchfahrtsbreite: 6 m",
+     "",
+     "AK BS-Nord Tangente A2 auf A391 FR Berlin"
+    ],
+    "routeRecommendation": [],
+    "footer": [],
+    "lorryParkingFeatureIcons": [],
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10.513973201,
+       52.314961511
+      ],
+      [
+       10.5140661,
+       52.314923601
+      ],
+      [
+       10.5142209,
+       52.314837401
+      ],
+      [
+       10.5143156,
+       52.314746901
+      ],
+      [
+       10.5143839,
+       52.314674001
+      ],
+      [
+       10.5144386,
+       52.314609601
+      ],
+      [
+       10.514479,
+       52.314531701
+      ],
+      [
+       10.5145686,
+       52.314295901
+      ],
+      [
+       10.514765479,
+       52.313752191
+      ]
+     ]
+    },
+    "_road": "A2"
+   },
+   {
+    "identifier": "2026-061199--vi-bs.2026-11-30_08-00-00-000.devi-zus.2026-11-30_08-00-00-000_003.de11",
+    "icon": "warnkegel",
+    "isBlocked": "false",
+    "future": false,
+    "extent": "52.3044826145893,9.868365389139848,52.29983364179931,9.882355692333189",
+    "point": "52.3044826145893,9.868365389139848",
+    "startLcPosition": "1000",
+    "impact": {
+     "symbols": [
+      "SEPARATE",
+      "ARROW_UP",
+      "ARROW_UP",
+      "BORDER_RIGHT",
+      "BREAKDOWN_LANE"
+     ]
+    },
+    "display_type": "SHORT_TERM_ROADWORKS",
+    "subtitle": " Messe -> Hannover-Süd",
+    "title": "A7 von Hannover-Wülferode (Raststaette) nach Hildesheim-Drispenstedt (AS) Beseitigung Unfallfolgen",
+    "coordinate": {
+     "lat": 52.3044826145893,
+     "long": 9.868365389139848
+    },
+    "description": [
+     "Die Baustelle ist zu folgenden Zeiträumen gültig:",
+     "Jeden Montag, Dienstag, Mittwoch, Donnerstag und Freitag zwischen dem 30.11.26 und dem 18.12.26 von 08:00 bis 17:00 Uhr.",
+     "",
+     "Von A37: Messe -> Hannover-Süd, 0.5 km vor AD Hannover-Süd, aus Richtung Abzweig A37/B6; in A37: AD Hannover-Süd auf die A7 in Richtung Kassel; nach A7: Hannover -> Kassel, 7.7 km vor An der Alpe, aus Richtung Hannover-Süd",
+     "",
+     "Länge: 1.13 km | Maximale Durchfahrtsbreite: 7 m",
+     "",
+     "A7 von Hannover-Wülferode (Raststaette) nach Hildesheim-Drispenstedt (AS) Beseitigung Unfallfolgen"
+    ],
+    "routeRecommendation": [],
+    "footer": [],
+    "lorryParkingFeatureIcons": [],
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       9.868365389,
+       52.304482615
+      ],
+      [
+       9.869138,
+       52.304460401
+      ],
+      [
+       9.8693605,
+       52.304454001
+      ],
+      [
+       9.8696059,
+       52.304447001
+      ],
+      [
+       9.87038,
+       52.304407001
+      ],
+      [
+       9.8712888,
+       52.304340701
+      ],
+      [
+       9.8720833,
+       52.304254201
+      ],
+      [
+       9.8728143,
+       52.304160801
+      ],
+      [
+       9.8733397,
+       52.304071301
+      ],
+      [
+       9.8740013,
+       52.303931401
+      ],
+      [
+       9.8748998,
+       52.303682601
+      ],
+      [
+       9.8761797,
+       52.303316001
+      ],
+      [
+       9.8766346,
+       52.303154301
+      ],
+      [
+       9.8770736,
+       52.302976001
+      ],
+      [
+       9.8776331,
+       52.302719901
+      ],
+      [
+       9.878248,
+       52.302397401
+      ],
+      [
+       9.8786326,
+       52.302171101
+      ],
+      [
+       9.8792264,
+       52.301843101
+      ],
+      [
+       9.8799493,
+       52.301443701
+      ],
+      [
+       9.8803007,
+       52.301201001
+      ],
+      [
+       9.881042,
+       52.300696101
+      ],
+      [
+       9.8821737,
+       52.299950701
+      ],
+      [
+       9.882355692,
+       52.299833642
+      ]
+     ]
+    },
+    "_road": "A37"
+   }
+  ],
+  "closure": [],
+  "warning": [
+   {
+    "identifier": "INRIX--vi-avl.2026-12-08_14-36-00-000_017.de0",
+    "icon": "101",
+    "isBlocked": "false",
+    "future": false,
+    "extent": "52.3467291233359,10.207890112826039,52.33894299392562,10.330235366968722",
+    "point": "52.3467291233359,10.207890112826039",
+    "startLcPosition": "101",
+    "display_type": "WARNING",
+    "subtitle": " Hannover -> Braunschweig",
+    "title": "A2 | Röhrse Nord - Zweidorfer Holz Süd",
+    "startTimestamp": "2026-12-08T14:36:00Z",
+    "delayTimeValue": "51",
+    "abnormalTrafficType": "QUEUING_TRAFFIC",
+    "coordinate": {
+     "lat": 52.3467291233359,
+     "long": 10.207890112826039
+    },
+    "description": [
+     "Beginn: 08.12.26 um 15:36 Uhr",
+     "",
+     "Angespannte Verkehrslage, seit 08.12.2026, 14:36",
+     "A2: Hannover -> Braunschweig, zwischen 3.2 km hinter Röhrse Nord und 1.4 km vor Zweidorfer Holz Süd",
+     "",
+     "Ereignismeldung:",
+     "- Im Stillstand",
+     "- Reisezeitverlust: 51 Minuten (abnehmend)"
+    ],
+    "routeRecommendation": [],
+    "footer": [],
+    "lorryParkingFeatureIcons": [],
+    "source": "inrix",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10.207890113,
+       52.346729123
+      ],
+      [
+       10.2081446,
+       52.346612401
+      ],
+      [
+       10.2089867,
+       52.346226201
+      ],
+      [
+       10.2098477,
+       52.345847701
+      ],
+      [
+       10.2119436,
+       52.344956001
+      ],
+      [
+       10.2150858,
+       52.343622801
+      ],
+      [
+       10.2178999,
+       52.342451701
+      ],
+      [
+       10.2193379,
+       52.341843601
+      ],
+      [
+       10.2205743,
+       52.341321701
+      ],
+      [
+       10.221929,
+       52.340768401
+      ],
+      [
+       10.222684,
+       52.340473601
+      ],
+      [
+       10.2233652,
+       52.340218001
+      ],
+      [
+       10.224205,
+       52.339915101
+      ],
+      [
+       10.2250082,
+       52.339638101
+      ],
+      [
+       10.2253092,
+       52.339536601
+      ],
+      [
+       10.2264127,
+       52.339189701
+      ],
+      [
+       10.2271055,
+       52.338978201
+      ],
+      [
+       10.2282865,
+       52.338649701
+      ],
+      [
+       10.2296239,
+       52.338303801
+      ],
+      [
+       10.2306218,
+       52.338074801
+      ],
+      [
+       10.2314373,
+       52.337899801
+      ],
+      [
+       10.2319027,
+       52.337806301
+      ],
+      [
+       10.2328043,
+       52.337625301
+      ],
+      [
+       10.234369,
+       52.337349801
+      ],
+      [
+       10.2357475,
+       52.337134901
+      ],
+      [
+       10.237613,
+       52.336893601
+      ],
+      [
+       10.2381056,
+       52.336838401
+      ],
+      [
+       10.2393611,
+       52.336715801
+      ],
+      [
+       10.2404577,
+       52.336620101
+      ],
+      [
+       10.241786,
+       52.336537601
+      ],
+      [
+       10.2438697,
+       52.336450301
+      ],
+      [
+       10.2450353,
+       52.336434701
+      ],
+      [
+       10.2462116,
+       52.336431301
+      ],
+      [
+       10.2545056,
+       52.336575701
+      ],
+      [
+       10.2562775,
+       52.336601201
+      ],
+      [
+       10.2581625,
+       52.336613801
+      ],
+      [
+       10.2591162,
+       52.336603001
+      ],
+      [
+       10.2600992,
+       52.336596601
+      ],
+      [
+       10.2608145,
+       52.336578901
+      ],
+      [
+       10.2617694,
+       52.336555301
+      ],
+      [
+       10.2636029,
+       52.336486501
+      ],
+      [
+       10.2665343,
+       52.336325201
+      ],
+      [
+       10.268385,
+       52.336217901
+      ],
+      [
+       10.2717171,
+       52.336027001
+      ],
+      [
+       10.2740122,
+       52.335895001
+      ],
+      [
+       10.277887,
+       52.335642301
+      ],
+      [
+       10.2817796,
+       52.335417001
+      ],
+      [
+       10.2877418,
+       52.335067901
+      ],
+      [
+       10.2895219,
+       52.334994901
+      ],
+      [
+       10.2911121,
+       52.334956901
+      ],
+      [
+       10.2914235,
+       52.334955801
+      ],
+      [
+       10.2926391,
+       52.334953101
+      ],
+      [
+       10.2936155,
+       52.334968701
+      ],
+      [
+       10.2945945,
+       52.334996801
+      ],
+      [
+       10.2957966,
+       52.335050701
+      ],
+      [
+       10.2966075,
+       52.335095701
+      ],
+      [
+       10.2969003,
+       52.335117101
+      ],
+      [
+       10.2974268,
+       52.335155701
+      ],
+      [
+       10.2983072,
+       52.335232501
+      ],
+      [
+       10.299578,
+       52.335352201
+      ],
+      [
+       10.300837,
+       52.335502101
+      ],
+      [
+       10.3011725,
+       52.335541401
+      ],
+      [
+       10.3016805,
+       52.335600701
+      ],
+      [
+       10.3046663,
+       52.335942601
+      ],
+      [
+       10.3128173,
+       52.336895301
+      ],
+      [
+       10.318508,
+       52.337559901
+      ],
+      [
+       10.3241299,
+       52.338211401
+      ],
+      [
+       10.3259248,
+       52.338420801
+      ],
+      [
+       10.3276048,
+       52.338616701
+      ],
+      [
+       10.330235367,
+       52.338942994
+      ]
+     ]
+    },
+    "_road": "A2"
+   }
+  ]
+ }
+}

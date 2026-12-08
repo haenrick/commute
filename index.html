@@ -97,7 +97,7 @@
                     <span x-show="hasAlerts" class="animate-pulse text-red-500 text-xs">●</span>
                     <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Auf deiner Strecke</p>
                 </div>
-                <span class="text-[10px] text-slate-400 font-mono" x-text="autobahnStand"></span>
+                <span class="text-[10px] text-slate-400 font-mono" x-text="meldungenStand"></span>
             </div>
 
             <div class="space-y-3">
@@ -106,43 +106,28 @@
                 </template>
                 <p class="text-xs text-slate-400" x-show="!hasAlerts && clearText" x-text="clearText"></p>
 
-                <template x-for="n in autobahnNow" :key="n.text">
+                <!-- Jetzt (rot) und in den nächsten 12 Std. (orange). Eine Karte kann
+                     beide Quellen tragen: TomTom-Ergänzungen stehen darunter (lib/merge.js). -->
+                <template x-for="n in mainItems" :key="n.title + '|' + n.text">
                     <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
                         <span class="text-2xl" x-text="n.icon"></span>
-                        <div>
+                        <div class="min-w-0">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-xs font-bold text-red-400" x-text="n.title"></span>
-                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="n.badge"></span>
-                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800/50 text-slate-600 border border-slate-800">Autobahn GmbH</span>
+                                <span class="text-xs font-bold" :class="n.level === 'soon' ? 'text-orange-400' : 'text-red-400'" x-text="n.title"></span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-show="n.badge" x-text="n.badge"></span>
+                                <template x-for="src in n.sources" :key="src">
+                                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800/50 text-slate-500 border border-slate-800" x-text="src"></span>
+                                </template>
                             </div>
                             <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="n.text"></p>
-                        </div>
-                    </div>
-                </template>
-
-                <template x-for="msg in trafficNow">
-                    <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
-                        <span class="text-2xl" x-text="msg.icon"></span>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold text-red-400" x-text="msg.title"></span>
-                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="msg.source"></span>
-                            </div>
-                            <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="msg.desc"></p>
-                        </div>
-                    </div>
-                </template>
-
-                <template x-for="n in autobahnSoon" :key="n.text">
-                    <div class="flex gap-3 items-start border-b border-white/5 pb-2 last:border-0 last:pb-0">
-                        <span class="text-2xl" x-text="n.icon"></span>
-                        <div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-xs font-bold text-orange-400" x-text="n.title"></span>
-                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-text="n.badge"></span>
-                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800/50 text-slate-600 border border-slate-800">Autobahn GmbH</span>
-                            </div>
-                            <p class="text-xs text-slate-300 leading-snug mt-0.5" x-text="n.text"></p>
+                            <template x-for="x in n.extra" :key="x.title + '|' + x.text">
+                                <p class="text-xs text-slate-400 leading-snug mt-1">
+                                    <span x-text="x.icon"></span>
+                                    <span class="font-bold" x-text="x.title + ':'"></span>
+                                    <span x-text="x.text"></span>
+                                    <span class="text-[9px] text-slate-600">(TomTom)</span>
+                                </p>
+                            </template>
                         </div>
                     </div>
                 </template>
@@ -153,16 +138,24 @@
                         <span x-text="(showLater ? '▾ ' : '▸ ') + 'Weitere ' + laterItems.length + ' (7 Tage & Dauerbaustellen)'"></span>
                     </button>
                     <div class="space-y-2 mt-2" x-show="showLater">
-                        <template x-for="n in laterItems" :key="n.text">
+                        <template x-for="n in laterItems" :key="n.title + '|' + n.text">
                             <div class="flex gap-3 items-start">
                                 <span class="text-lg opacity-60" x-text="n.icon"></span>
-                                <div>
+                                <div class="min-w-0">
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <span class="text-xs font-bold text-slate-300" x-text="n.title"></span>
                                         <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-500 border border-slate-700" x-show="n.badge" x-text="n.badge"></span>
-                                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800/50 text-slate-600 border border-slate-800" x-text="n.source"></span>
+                                        <template x-for="src in n.sources" :key="src">
+                                            <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800/50 text-slate-600 border border-slate-800" x-text="src"></span>
+                                        </template>
                                     </div>
                                     <p class="text-xs text-slate-400 leading-snug mt-0.5" x-text="n.text"></p>
+                                    <template x-for="x in n.extra" :key="x.title + '|' + x.text">
+                                        <p class="text-xs text-slate-500 leading-snug mt-1">
+                                            <span x-text="x.icon + ' ' + x.title + ': ' + x.text"></span>
+                                            <span class="text-[9px] text-slate-600">(TomTom)</span>
+                                        </p>
+                                    </template>
                                 </div>
                             </div>
                         </template>
@@ -222,7 +215,7 @@
     <script>
         function commuteApp() {
             return {
-                version: '0.4.2', // muss zu package.json und CHANGELOG passen (npm run test:unit)
+                version: '0.4.3', // muss zu package.json und CHANGELOG passen (npm run test:unit)
                 direction: 'H-BS',
                 loading: false,
                 travelTime: '--',
@@ -239,11 +232,10 @@
                 lastUpdateAt: 0,
                 now: Date.now(),
                 recommendation: 'Berechne Route...',
-                trafficReports: [], // NEU: Liste für Meldungen
-                autobahnNotices: [],
+                meldungen: [], // beide Quellen, zusammengeführt (get-meldungen)
                 autobahnError: '',
                 trafficError: '',
-                autobahnStand: '',
+                meldungenStand: '',
                 showLater: false,
 
                 // Ziel je Richtung (wie in getGoogleData)
@@ -261,16 +253,10 @@
                     return `https://waze.com/ul?q=${encodeURIComponent(this.destinationAddress)}&navigate=yes`;
                 },
 
-                get autobahnNow() { return this.autobahnNotices.filter(n => n.level === 'now'); },
-                get autobahnSoon() { return this.autobahnNotices.filter(n => n.level === 'soon'); },
-                get trafficNow() { return this.trafficReports.filter(m => m.level !== 'ongoing'); },
-                // Eingeklappt: Autobahn (7 Tage, Dauerbaustellen) + TomTom-Hintergrund
-                get laterItems() {
-                    const autobahn = this.autobahnLater.map(n => ({ ...n, source: 'Autobahn GmbH' }));
-                    const tomtom = this.trafficReports.filter(m => m.level === 'ongoing')
-                        .map(m => ({ icon: m.icon, title: m.title, badge: '', source: m.source, text: m.desc }));
-                    return [...autobahn, ...tomtom];
-                },
+                // Sortierung (Dringlichkeit, dann in Fahrtrichtung) kommt vom Server.
+                get mainItems() { return this.meldungen.filter(n => n.level === 'now' || n.level === 'soon'); },
+                // Eingeklappt: nächste 7 Tage und Dauerbaustellen
+                get laterItems() { return this.meldungen.filter(n => n.level === 'upcoming' || n.level === 'ongoing'); },
                 get sourceErrors() { return [this.autobahnError, this.trafficError].filter(Boolean); },
                 // Entwarnung nur für Quellen, die auch geantwortet haben.
                 get clearText() {
@@ -285,8 +271,7 @@
                     const t = new Date(this.lastUpdateAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
                     return 'Stand ' + t + (this.isStale ? ' · veraltet' : '');
                 },
-                get hasAlerts() { return this.autobahnNow.length + this.autobahnSoon.length + this.trafficNow.length > 0; },
-                get autobahnLater() { return this.autobahnNotices.filter(n => n.level === 'upcoming' || n.level === 'ongoing'); },
+                get hasAlerts() { return this.mainItems.length > 0; },
 
                 stations: {
                     'H-BS': ['51d4b466-a095-1aa0-e100-800054595775', '479c7205-f938-4e56-9e90-21a4f0013b5d', '83492751-247f-44a6-9762-b918731362e6'],
@@ -359,8 +344,7 @@
                             this.getWeather(force),
                             this.getFuelPrices(force),
                             this.getGoogleData(force),
-                            this.getTraffic(force),
-                            this.getAutobahn(force)
+                            this.getMeldungen(force)
                         ].map(limit));
                     } catch (e) { console.error("Update Fehler:", e); }
                     this.lastUpdateAt = this.now = Date.now();
@@ -413,31 +397,25 @@
                     }
                 },
 
-                async getTraffic(force = false) {
+                async getMeldungen(force = false) {
+                    const AUTOBAHN_DOWN = 'Baustellen-Daten der Autobahn GmbH gerade nicht verfügbar';
+                    const TOMTOM_DOWN = 'TomTom-Meldungen gerade nicht verfügbar';
                     try {
-                        const data = await this.fetchJson(`/.netlify/functions/get-traffic?dir=${this.direction}`, force);
-                        this.trafficReports = data.status === 'warning' ? data.messages : [];
-                        this.trafficError = data.status === 'error' ? 'TomTom-Meldungen gerade nicht verfügbar' : '';
-                    } catch (e) {
-                        console.error("Verkehrsfunk Fehler:", e);
-                        this.trafficReports = [];
-                        this.trafficError = 'TomTom-Meldungen gerade nicht verfügbar';
-                    }
-                },
-
-                async getAutobahn(force = false) {
-                    try {
-                        const data = await this.fetchJson(`/.netlify/functions/get-autobahn?dir=${this.direction}`, force);
-                        this.autobahnNotices = data.notices || [];
-                        this.autobahnError = data.status === 'ok' ? '' : 'Baustellen-Daten der Autobahn GmbH gerade nicht verfügbar';
-                        this.autobahnStand = data.fetchedAt
+                        const data = await this.fetchJson(`/.netlify/functions/get-meldungen?dir=${this.direction}`, force);
+                        const src = data.sources || {};
+                        const ok = name => data.status !== 'error' && src[name] && src[name].status === 'ok';
+                        this.meldungen = data.notices || [];
+                        this.autobahnError = ok('autobahn') ? '' : AUTOBAHN_DOWN;
+                        this.trafficError = ok('tomtom') ? '' : TOMTOM_DOWN;
+                        this.meldungenStand = data.fetchedAt && ok('autobahn')
                             ? 'Stand ' + new Date(data.fetchedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
                             : '';
                     } catch (e) {
-                        console.error("Autobahn Fehler:", e);
-                        this.autobahnNotices = [];
-                        this.autobahnStand = '';
-                        this.autobahnError = 'Baustellen-Daten der Autobahn GmbH gerade nicht verfügbar';
+                        console.error("Meldungen Fehler:", e);
+                        this.meldungen = [];
+                        this.meldungenStand = '';
+                        this.autobahnError = AUTOBAHN_DOWN;
+                        this.trafficError = TOMTOM_DOWN;
                     }
                 },
 

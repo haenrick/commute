@@ -3,6 +3,19 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 
+## [v0.4.3] - unveröffentlicht
+
+### 🔀 Meldungen zusammengeführt
+- **Keine Doppelungen mehr:** Meldet die Autobahn GmbH und TomTom dasselbe Ereignis, erscheint es als eine Karte mit beiden Quellen. Grundlage ist die Autobahn GmbH (Anschlussstellen, Zeitfenster), darunter stehen die TomTom-Ergänzungen vollständig (z. B. Live-Verzögerung, Fahrstreifensperrung als Ursache).
+- **Abgleich über den Ort, nicht den Text** (`lib/merge.js`): Jede Meldung bekommt einen Abschnitt in km ab Weidetor (`spanOf` in `lib/route.js`). Zusammengeführt wird nur bei passender Art (gleiche Art oder Stau an Baustelle/Sperrung), höchstens 1 km Abstand und wenn die Autobahn-Meldung jetzt gilt (eine Nachtbaustelle ab 20 Uhr erklärt keinen Stau um 17 Uhr).
+- **Nichts geht verloren:** Was nicht eindeutig passt, bleibt eine eigene Meldung; Unfälle, Pannen und Glätte immer.
+- **Live-Stau an einer Dauerbaustelle** macht diese akut (rot statt eingeklappt).
+- **Reihenfolge:** dringlich zuerst, dann entlang der Strecke in Fahrtrichtung.
+
+### 🧰 Technik
+- Neue Function `get-meldungen` holt beide Quellen parallel, führt zusammen und meldet je Quelle `ok`/`error`; ersetzt `get-autobahn` und `get-traffic`. Gecacht wird nur eine vollständige Antwort (3 Min.).
+- Tests mit einer echten Lage vom 08.12.2026 (`lib/fixtures`) und einem nachgebauten Ausfall von TomTom.
+
 ## [v0.4.2] - unveröffentlicht
 
 ### 📱 Als App installierbar (PWA)
