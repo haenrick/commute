@@ -3,6 +3,18 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 
+## [v0.4.2] - unveröffentlicht
+
+### 📱 Als App installierbar (PWA)
+- **Web-App-Manifest** mit Name, Icons (192/512 px) und Vollbild-Modus: „Zum Startbildschirm hinzufügen“ legt CommuteSync wie eine App ab, auf Android auch per Installieren-Hinweis.
+- Theme-Farbe und eigenes Touch-Icon (180 px) fürs iPhone.
+
+### ✨ Verbesserungen
+- **Keine falsche Entwarnung mehr:** Fällt TomTom oder die Autobahn GmbH aus, steht das gelb im Kasten „Auf deiner Strecke“. „Gerade nichts los“ erscheint nur noch, wenn beide Quellen geantwortet haben; antwortet nur eine, sagt der Text, von welcher die Entwarnung stammt.
+- **„Stand HH:MM“ gut lesbar im Kopf;** älter als 15 Min. wird er gelb mit „veraltet“.
+- **Hängende Quelle blockiert nichts mehr:** jede Abfrage hat höchstens 12 s, danach hört der 🔄-Knopf auf zu drehen und der Stand wird gesetzt (vorher drehte er endlos, wenn Google nicht antwortete).
+- **Automatisch neu laden,** wenn die App nach mehr als 5 Min. wieder in den Vordergrund kommt (z. B. vom Startbildschirm).
+
 ## [v0.4.1] - unveröffentlicht
 
 ### ⚡️ Weniger Abfragen

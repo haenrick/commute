@@ -8,18 +8,19 @@ exports.handler = async (event) => {
     const key = process.env.TOMTOM_API_KEY ? process.env.TOMTOM_API_KEY.trim() : null;
     const dirParam = event.queryStringParameters && event.queryStringParameters.dir;
     const dir = dirParam === 'BS-H' || dirParam === 'H-BS' ? dirParam : null;
-    if (!key) return json({ status: 'clean', messages: [], info: 'TOMTOM_API_KEY fehlt' });
+    // status 'error' (nie gecacht): das Frontend zeigt dann „TomTom nicht verfügbar“
+    // statt einer falschen Entwarnung.
+    if (!key) return json({ status: 'error', messages: [], error: 'TOMTOM_API_KEY fehlt' });
 
     try {
         const res = await fetch(buildUrl(key));
         if (!res.ok) {
             // Statuscode reicht zur Diagnose; die URL enthält den Key und wird nicht ausgegeben.
-            return json({ status: 'clean', messages: [], error: `TomTom antwortet mit ${res.status}` });
+            return json({ status: 'error', messages: [], error: `TomTom antwortet mit ${res.status}` });
         }
         const messages = toReports(await res.json(), dir);
         return json({ status: messages.length > 0 ? 'warning' : 'clean', messages }, { cacheSeconds: 180, vary: ['dir'] });
     } catch (error) {
-        // Fehler abfangen, damit Frontend nicht crasht
-        return json({ status: 'clean', messages: [], error: 'TomTom nicht erreichbar' });
+        return json({ status: 'error', messages: [], error: 'TomTom nicht erreichbar' });
     }
 };

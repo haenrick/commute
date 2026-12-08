@@ -106,6 +106,26 @@ test.describe('Fuel Prices Feature', () => {
         await expect.poll(() => weatherCalls).toBe(2);
     });
 
+    test('Ausfall von TomTom: Hinweis statt Entwarnung', async ({ page }) => {
+        await page.route('**/.netlify/functions/get-traffic*', async route => {
+            await route.fulfill({ json: { status: 'error', messages: [], error: 'TomTom antwortet mit 403' } });
+        });
+        await page.goto(APP_URL);
+        await expect(page.locator('text=⚠️ TomTom-Meldungen gerade nicht verfügbar')).toBeVisible();
+        await expect(page.locator('text=Keine Baustellen oder Sperrungen von der Autobahn GmbH gemeldet.')).toBeVisible();
+        await expect(page.locator('text=Gerade nichts los')).toBeHidden();
+    });
+
+    test('Beide Quellen weg: keine Entwarnung', async ({ page }) => {
+        await page.route('**/.netlify/functions/get-traffic*', route => route.abort());
+        await page.route('**/.netlify/functions/get-autobahn*', route => route.abort());
+        await page.goto(APP_URL);
+        await expect(page.locator('text=⚠️ TomTom-Meldungen gerade nicht verfügbar')).toBeVisible();
+        await expect(page.locator('text=⚠️ Baustellen-Daten der Autobahn GmbH gerade nicht verfügbar')).toBeVisible();
+        await expect(page.locator('text=Gerade nichts los')).toBeHidden();
+        await expect(page.locator('[x-text="standText"]')).toHaveText(/^Stand \d\d:\d\d$/, { timeout: 30000 });
+    });
+
     test('Visual Regression - Dashboard Layout', async ({ page }) => {
         // Consistent mock for screenshot
         await page.route('**/.netlify/functions/get-fuel*', async route => {
@@ -124,7 +144,7 @@ test.describe('Fuel Prices Feature', () => {
         // Mask dynamic elements (weather, traffic time) to avoid flakiness
         await expect(page).toHaveScreenshot('dashboard.png', {
             mask: [
-                page.locator('[x-text="lastUpdate"]'),
+                page.locator('[x-text="standText"]'),
                 page.locator('[x-text="travelTime"]'),
                 page.locator('[x-text="temp"]'),
                 page.locator('[x-text="weatherIcon"]'),

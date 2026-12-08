@@ -1,6 +1,6 @@
 {
   "name": "commutesync",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Pendler App Hannover-Braunschweig",
   "dependencies": {
     "axios": "^1.6.0"
