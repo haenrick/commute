@@ -1,142 +1,35 @@
 const { json, directionOf, badRequest } = require('../../lib/http');
+const { SEARCH, RADIUS_KM, pick } = require('../../lib/fuel');
+
+function error(message) {
+    // Nicht cachen: meist ein vorübergehender Fehler
+    return json({ status: 'error', message, diesel: null, e10: null });
+}
 
 exports.handler = async (event) => {
-    const direction = directionOf(event);
-    if (!direction) return badRequest('dir muss H-BS oder BS-H sein');
+    const dir = directionOf(event);
+    if (!dir) return badRequest('dir muss H-BS oder BS-H sein');
     const apiKey = process.env.TK_API_KEY ? process.env.TK_API_KEY.trim() : null;
+    if (!apiKey) return error('Tankerkönig-Key fehlt');
 
-    if (!apiKey) {
-        return json({ status: 'error', best: { name: "API Key fehlt", diesel: 0 } });
-    }
+    const { lat, lng } = SEARCH[dir];
+    const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${lat}&lng=${lng}&rad=${RADIUS_KM}&sort=dist&type=all&apikey=${apiKey}`;
 
-    let lat, lng, regionName;
-
-    // Koordinaten etwas zentrierter setzen
-    if (direction === 'BS-H') {
-        // Braunschweig Zentrum/West
-        lat = 52.26;
-        lng = 10.51;
-        regionName = "Braunschweig";
-    } else {
-        // Lehrte Zentrum (besser als A2 Hämelerwald)
-        lat = 52.37;
-        lng = 9.97;
-        regionName = "Lehrte";
-    }
-
+    let data;
     try {
-        // 1. Haupt-Suchpunkt (Route)
-        const points = [{ lat, lng }];
-        // 2. Zusatz-Punkt entfernt (auf User-Wunsch für Stabilität)
-
-        let allStations = [];
-        let debugErrors = [];
-
-        // SEQUENTIELLE ABFRAGE (um Rate Limits zu vermeiden)
-        for (const p of points) {
-            try {
-                // Radius: Default 10km (verkleinert von 15km)
-                const radius = p.rad || 10;
-                const url = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lng}&rad=${radius}&sort=dist&type=all&apikey=${apiKey}`;
-
-                const res = await fetch(url, {
-                    headers: { 'User-Agent': 'CommuteSync/0.4' }
-                });
-
-                const text = await res.text();
-
-                if (!res.ok) {
-                    debugErrors.push(`HTTP ${res.status}`);
-                    continue;
-                }
-
-                try {
-                    const json = JSON.parse(text);
-                    if (json.ok && json.stations) {
-                        allStations = allStations.concat(json.stations);
-                    } else {
-                        debugErrors.push(json.message || "API Error");
-                    }
-                } catch (e) {
-                    debugErrors.push("Invalid JSON");
-                }
-            } catch (err) {
-                debugErrors.push(err.message || "Fetch Error");
-            }
-        }
-
-        // Deduplizierung basierend auf ID
-        const uniqueStations = Array.from(new Map(allStations.map(s => [s.id, s])).values());
-
-        // Alle Stationen durchgehen
-        let bestStation = null;
-        let minPrice = Infinity;
-
-        // Falls die Liste leer ist
-        if (uniqueStations.length === 0) {
-            // Nicht cachen: meist ein vorübergehender API-Fehler
-            return json({
-                status: 'ok',
-                best: {
-                    name: `Keine Stationen gefunden. (${debugErrors.join(", ")})`,
-                    diesel: 0,
-                    e10: 0
-                }
-            });
-        }
-
-        uniqueStations.forEach(s => {
-            // ROBUSTE PREIS-ERKENNUNG
-            // Wir wandeln alles in Zahlen um, egal was kommt
-            const diesel = parseFloat(s.diesel);
-            const e10 = parseFloat(s.e10);
-
-            // Prüfen ob Dieselpreis existiert (> 0)
-            if (!isNaN(diesel) && diesel > 0) {
-                // Wenn günstiger als bisheriges Minimum
-                if (diesel < minPrice) {
-                    minPrice = diesel;
-
-                    // Wir bevorzugen offene, nehmen aber auch geschlossene (Fallback)
-                    const isOpen = s.isOpen;
-
-                    // Dauer für Umweg berechnen (Hin- und Rückweg)
-                    // Heuristik: Distanz * 2 / 40km/h (Schnitt für Abfahrt/Stadt) * 60 Min
-                    const distFn = s.dist || 0; // Distanz vom Suchpunkt
-                    const detourKm = distFn * 2;
-                    const detourMinutes = Math.ceil((detourKm / 40) * 60);
-
-                    let detourText = "";
-                    if (detourMinutes <= 2) {
-                        detourText = "Kein nennenswerter Umweg! ⚡️";
-                    } else {
-                        detourText = `Du brauchst ca. ${detourMinutes} Min. für den Umweg, sparst aber bares Geld! 💸`;
-                    }
-
-                    bestStation = {
-                        name: (isOpen ? "" : "(Zu) ") + s.brand + " " + s.place,
-                        diesel: diesel,
-                        e10: e10,
-                        lat: s.lat,
-                        lng: s.lng,
-                        detourInfo: detourText
-                    };
-                }
-            }
+        const res = await fetch(url, {
+            headers: { 'User-Agent': 'CommuteSync/0.4' },
+            signal: AbortSignal.timeout(8000),
         });
-
-        if (!bestStation) {
-            bestStation = {
-                name: `Keine Diesel-Preise (${uniqueStations.length} Stationen gef.)`,
-                diesel: 0,
-                e10: 0,
-                detourInfo: ""
-            };
-        }
-
-        return json({ status: 'ok', best: bestStation }, { cacheSeconds: 300, vary: ['dir'] });
-
-    } catch (error) {
-        return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
+        if (!res.ok) return error(`Tankerkönig antwortet mit ${res.status}`);
+        data = await res.json();
+    } catch (e) {
+        return error(e.name === 'TimeoutError' ? 'Tankerkönig antwortet nicht' : 'Tankerkönig nicht erreichbar');
     }
+    if (!data || !data.ok || !Array.isArray(data.stations)) {
+        return error((data && data.message) || 'Tankerkönig liefert keine Liste');
+    }
+
+    const result = pick(data.stations);
+    return json({ status: 'ok', ...result }, { cacheSeconds: 300, vary: ['dir'] });
 };

@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/.netlify/functions/get-meldungen*', route =>
         route.fulfill({ json: { status: 'ok', sources: OK_SOURCES, notices: [] } }));
     await page.route('**/.netlify/functions/get-fuel*', route =>
-        route.fulfill({ json: { status: 'ok', best: { name: 'Test Station', diesel: 1.5, e10: 1.6 } } }));
+        route.fulfill({ json: { status: 'ok', note: '', e10: null, diesel: { name: 'Test Station', price: 1.5, lat: 52.37, lng: 9.97, detourMin: 6 } } }));
     await page.route('**/api.open-meteo.com/**', route =>
         route.fulfill({ json: { current: { temperature_2m: 4, weather_code: 0 }, hourly: { precipitation_probability: Array(24).fill(0) } } }));
 });
@@ -35,7 +35,7 @@ test('Richtungswechsel: späte Antwort der alten Richtung wird verworfen', async
     await page.route('**/.netlify/functions/get-fuel*', async route => {
         const dir = new URL(route.request().url()).searchParams.get('dir');
         if (dir === 'H-BS') await new Promise(r => setTimeout(r, 1500));
-        await route.fulfill({ json: { status: 'ok', best: { name: `Station ${dir}`, diesel: 1.5, e10: 1.6 } } });
+        await route.fulfill({ json: { status: 'ok', note: '', e10: null, diesel: { name: `Station ${dir}`, price: 1.5, lat: 52.37, lng: 9.97, detourMin: 6 } } });
     });
     await page.goto(APP_URL);
     await page.click('text=BS ➔ H');

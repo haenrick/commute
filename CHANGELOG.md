@@ -3,7 +3,21 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 
-## [v0.4.3] - unveröffentlicht
+## [v0.4.4] - unveröffentlicht
+
+### ⛽ Tanken: richtige Station, richtiger Preis
+- **Nur Stationen an der Strecke:** Empfohlen wird nur, was höchstens 2,5 km neben der Pendelstrecke liegt. Vorher konnte eine billige Station in Salzgitter (fast 10 km abseits, gegen die Fahrtrichtung) gewinnen.
+- **Nur offene Stationen:** Geschlossene zählen nicht mehr als günstigste (vorher „(Zu) …“ als Empfehlung).
+- **E10 und Diesel getrennt:** Jede Sorte zeigt ihre eigene günstigste Station mit Navi-Link. Vorher kam der E10-Preis immer von der Station mit dem billigsten Diesel.
+- **Preis wie an der Zapfsäule:** 1,92⁹ € statt 1.93 €; 1,999 wird nicht mehr zu 2,00 aufgerundet.
+- **Umweg in Minuten** je Station („direkt an der Strecke“ oder „ca. 6 Min. Umweg“), aus dem Abstand zur Strecke. Der nie angezeigte Text „sparst aber bares Geld“ ist weg.
+- **Karte** zeigt beide Stationen (D und E), oder eine, wenn es dieselbe ist.
+- **Klare Hinweise** statt „Keine Stationen gefunden (…)“: keine offene Station an der Strecke, keine Preise gemeldet oder Tankerkönig nicht erreichbar.
+
+### 🧰 Technik
+- Auswahl in `lib/fuel.js` mit Unit-Tests; `get-fuel` ist nur noch der Abruf (mit 8-s-Timeout) und liefert `{ diesel, e10, note }` je mit Name, Preis, Koordinaten und Umweg.
+
+## [v0.4.3] - 2026-12-08
 
 ### 🔀 Meldungen zusammengeführt
 - **Keine Doppelungen mehr:** Meldet die Autobahn GmbH und TomTom dasselbe Ereignis, erscheint es als eine Karte mit beiden Quellen. Grundlage ist die Autobahn GmbH (Anschlussstellen, Zeitfenster), darunter stehen die TomTom-Ergänzungen vollständig (z. B. Live-Verzögerung, Fahrstreifensperrung als Ursache).
