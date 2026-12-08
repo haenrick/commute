@@ -3,6 +3,14 @@
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 
+## [v0.5.1] - 2026-12-08
+
+### 🌦️ Wetter
+- **Eigene Zeichen je Wetterlage** statt Regen für alles ab Code 4: 🌤️ überwiegend klar, ☁️ bedeckt, 🌫️ Nebel, 🌦️ Niesel, 🌧️ Regen/Schauer, 🧊 gefrierender Regen (Glatteis), 🌨️ Schnee, ⛈️ Gewitter. Grundlage ist die WMO-Code-Tabelle aus der Open-Meteo-Doku. Beim Antippen bzw. für Screenreader steht die Beschreibung dabei („Nebel mit Reif – Glättegefahr“).
+
+### 🛣️ Routen
+- **Die schnellere Alternative steht oben:** B65 und A7/A39 sind nach Fahrzeit sortiert; vorher stand die B65 immer zuerst.
+
 ## [v0.5.0] - 2026-12-08
 
 ### 🛡️ Nur noch die App öffentlich
