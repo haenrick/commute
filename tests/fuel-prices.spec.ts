@@ -134,6 +134,12 @@ test.describe('Fuel Prices Feature', () => {
             });
         });
 
+        // Festes Wetter: echte Werte (z. B. 5 % vs. 45 % Regen) verschieben das Layout
+        await page.route('**/api.open-meteo.com/**', async route => {
+            await route.fulfill({ json: { current: { temperature_2m: 4.2, weather_code: 3 },
+                hourly: { precipitation_probability: Array(24).fill(40) } } });
+        });
+
         // Mock time-dependent elements or random things if necessary
         // Injecting script to freeze time or similar could be needed for strict visual tests,
         // but for now we look at the structure.
