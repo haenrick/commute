@@ -2,6 +2,70 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+
+## [v0.4.3] - unveröffentlicht
+
+### 🔀 Meldungen zusammengeführt
+- **Keine Doppelungen mehr:** Meldet die Autobahn GmbH und TomTom dasselbe Ereignis, erscheint es als eine Karte mit beiden Quellen. Grundlage ist die Autobahn GmbH (Anschlussstellen, Zeitfenster), darunter stehen die TomTom-Ergänzungen vollständig (z. B. Live-Verzögerung, Fahrstreifensperrung als Ursache).
+- **Abgleich über den Ort, nicht den Text** (`lib/merge.js`): Jede Meldung bekommt einen Abschnitt in km ab Weidetor (`spanOf` in `lib/route.js`). Zusammengeführt wird nur bei passender Art (gleiche Art oder Stau an Baustelle/Sperrung), höchstens 1 km Abstand und wenn die Autobahn-Meldung jetzt gilt (eine Nachtbaustelle ab 20 Uhr erklärt keinen Stau um 17 Uhr).
+- **Nichts geht verloren:** Was nicht eindeutig passt, bleibt eine eigene Meldung; Unfälle, Pannen und Glätte immer.
+- **Live-Stau an einer Dauerbaustelle** macht diese akut (rot statt eingeklappt).
+- **Reihenfolge:** dringlich zuerst, dann entlang der Strecke in Fahrtrichtung.
+
+### 🛡️ Robuster und sicherer (aus dem Review)
+- **App funktioniert auch ohne Google:** Wetter, Sprit und Meldungen laden sofort; das Google-Skript lädt async. Kommt es nicht (Werbeblocker, schlechtes Netz), steht „Fahrzeiten gerade nicht verfügbar“ statt einer leeren App mit ewigem „Lädt …“.
+- **Kein Mix der Richtungen mehr:** Antworten, die nach einem Richtungswechsel noch für die alte Richtung ankommen, werden verworfen; beim Umschalten werden die alten Fahrzeiten sofort ausgeblendet.
+- **Regen-% für die richtige Stunde:** Open-Meteo wird in Europe/Berlin abgefragt (vorher GMT, also 1 bzw. im Sommer 2 Stunden verschoben).
+- **Google-Abfragen:** die drei Vergleichsrouten parallel statt nacheinander; Fehler einer Route bringen die Anzeige nicht mehr zum Absturz.
+- **Functions nehmen nur `dir=H-BS` oder `BS-H` an,** alles andere gibt 400 ohne Aufruf der externen APIs. Vorher erzeugte jeder Zufallswert einen eigenen CDN-Cache-Eintrag und einen Aufruf bei TomTom bzw. Tankerkönig.
+
+### 🧰 Technik
+- Neue Function `get-meldungen` holt beide Quellen parallel, führt zusammen und meldet je Quelle `ok`/`error`; ersetzt `get-autobahn` und `get-traffic`. Gecacht wird nur eine vollständige Antwort (3 Min.).
+- Tests mit einer echten Lage vom 08.12.2026 (`lib/fixtures`) und einem nachgebauten Ausfall von TomTom.
+
+## [v0.4.2] - unveröffentlicht
+
+### 📱 Als App installierbar (PWA)
+- **Web-App-Manifest** mit Name, Icons (192/512 px) und Vollbild-Modus: „Zum Startbildschirm hinzufügen“ legt CommuteSync wie eine App ab, auf Android auch per Installieren-Hinweis.
+- Theme-Farbe und eigenes Touch-Icon (180 px) fürs iPhone; `_headers` liefert das Manifest als `application/manifest+json` aus.
+
+### ✨ Verbesserungen
+- **Keine falsche Entwarnung mehr:** Fällt TomTom oder die Autobahn GmbH aus, steht das gelb im Kasten „Auf deiner Strecke“. „Gerade nichts los“ erscheint nur noch, wenn beide Quellen geantwortet haben; antwortet nur eine, sagt der Text, von welcher die Entwarnung stammt.
+- **„Stand HH:MM“ gut lesbar im Kopf;** älter als 15 Min. wird er gelb mit „veraltet“.
+- **Hängende Quelle blockiert nichts mehr:** jede Abfrage hat höchstens 12 s, danach hört der 🔄-Knopf auf zu drehen und der Stand wird gesetzt (vorher drehte er endlos, wenn Google nicht antwortete).
+- **Automatisch neu laden,** wenn die App nach mehr als 5 Min. wieder in den Vordergrund kommt (z. B. vom Startbildschirm).
+
+## [v0.4.1] - unveröffentlicht
+
+### ⚡️ Weniger Abfragen
+- **Netlify-CDN-Cache für die Functions** (`lib/http.js`): Sprit und Autobahn 5 Min., TomTom 3 Min., je Fahrtrichtung getrennt; Fehler werden nie gecacht.
+- **Browser:** Wetter wird beim Richtungswechsel nicht neu geladen (15 Min.), Google-Fahrzeiten je Richtung 2 Min. gespeichert. Der 🔄-Knopf holt alles frisch.
+
+### 🐛 Bug Fixes
+- **Doppelte Abfragen beim Laden:** `init()` lief zweimal (Alpine ruft es automatisch auf, zusätzlich `x-init`), dadurch gingen alle Abfragen inkl. vier Google-Abfragen doppelt raus.
+- **Sprit:** Stationen ohne Dieselpreis führten zu einem Absturz (`data` nicht definiert) statt zum Hinweis „Keine Diesel-Preise“.
+
+## [v0.4.0] - unveröffentlicht
+
+### 🚧 Autobahn-Hinweise
+- **Neuer Kasten „A2 Baustellen & Sperrungen“** für die gewählte Fahrtrichtung, Daten von verkehr.autobahn.de (Die Autobahn GmbH, ohne Key).
+- **Dringliches zuerst:** laufende Baustellen/Staus rot, alles in den nächsten 12 Stunden gelb, z. B. „Wenn du heute Abend noch nach Braunschweig fahren möchtest, beachte die Nachtbaustelle zwischen Lehrte-Ost und Hämelerwald von 20 bis 24 Uhr“.
+- „Nächste 7 Tage“ und „Dauerbaustellen“ einklappbar.
+- Neue Function `get-autobahn`, Logik in `lib/autobahn.js`, Unit-Tests mit `npm run test:unit`.
+- **Nur was auf der Strecke liegt:** Eine Meldung zählt, wenn ihr Mittelpunkt auf der Strecke liegt; lange Abschnitte, die nur hineinragen (z. B. Godshorn – Hannover-Ost), fallen weg.
+- **Strecke:** Braunschweig-Weststadt – A391 – Kreuz Braunschweig-Nord – A2 – Kreuz Hannover-Buchholz – A37 bis Weidetorkreisel; Anschlussstellen-Meldungen nur an der Auffahrt Weststadt und an den Kreuz-Rampen der Strecke.
+
+### 💅 UI & Design
+- **Navigation:** Buttons „Google Maps“ und „Waze“ starten die Route zum Ziel der gewählten Richtung; Fußzeile „made with ❤️ 4 u · v0.4.0“ mit aktueller Version.
+- **Klarere Gliederung in Kästen:** Wetter (Temperatur und Regen zusammen), Fahrtzeit (statt „A2 Fahrzeit“), „Auf deiner Strecke“ (Autobahn GmbH und TomTom-Verkehrsfunk zusammen), Tanken (Station, Preise, Karte).
+
+### 🛠 Technik
+- **CI:** läuft jetzt im offiziellen Playwright-Container auf Linux (auf macOS-Runnern hing die Browser-Installation, der Workflow lief nie durch), inkl. Unit-Tests; Vergleichsbilder für macOS (lokal) und Linux (CI).
+
+### 🐛 Bug Fixes
+- **Verkehrsfunk:** Die alte Quelle `traffic.autobahn.de` existiert nicht mehr und wurde entfernt (lieferte nur noch stille Fehler).
+- **TomTom auf API v5 umgebaut:** Die alte Auswertung las Felder (`type`, `details.head`), die es in v5 nicht gibt, daher kam nie eine Meldung an. Jetzt: `properties.iconCategory`, `magnitudeOfDelay`, `events`, `from`/`to`, `delay`; nur Meldungen auf A2/E30, A37, A391, B3 (Messeschnellweg) und B6, höchstens 400 m von der Streckenlinie (`lib/route.js`, Weidetor bis Braunschweig-Weststadt) und in Fahrtrichtung; Unfälle, Staus und Sperrungen oben, Baustellen/Fahrstreifensperrungen ohne Verzögerung unter „Weitere“. Logik in `lib/tomtom.js` mit Tests.
+
 ## [v0.3.0] - 2026-01-27
 
 ### 🚀 Neue Features

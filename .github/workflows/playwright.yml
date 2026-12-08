@@ -1,3 +1,4 @@
+name: Tests
 on:
   push:
     branches: [ main, master, v03_workspace ]
@@ -5,19 +6,20 @@ on:
     branches: [ main, master, v03_workspace ]
 jobs:
   test:
-    timeout-minutes: 60
-    # CRITICAL: Must use macos-latest to match local visual snapshots (fonts/rendering differ on Linux)
-    runs-on: macos-latest
+    timeout-minutes: 15
+    # Offizieller Playwright-Container: Chromium ist vorinstalliert, nichts wird
+    # heruntergeladen (auf macOS-Runnern hing die Browser-Installation).
+    # Version muss zu @playwright/test in package-lock.json passen.
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.0-noble
     steps:
     - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: lts/*
     - name: Install dependencies
       run: npm ci
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
+    - name: Unit-Tests
+      run: npm run test:unit
+    - name: Playwright-Tests
       run: npm test
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
@@ -25,3 +27,11 @@ jobs:
         name: playwright-report
         path: playwright-report/
         retention-days: 30
+    # Fehlt ein Vergleichsbild (z. B. *-linux.png), schreibt Playwright es
+    # beim ersten Lauf; hier zum Herunterladen und Einchecken.
+    - uses: actions/upload-artifact@v4
+      if: ${{ failure() }}
+      with:
+        name: snapshots
+        path: tests/**/*-snapshots/
+        retention-days: 7
