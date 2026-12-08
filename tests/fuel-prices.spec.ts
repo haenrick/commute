@@ -13,72 +13,54 @@ test.describe('Fuel Prices Feature', () => {
 
         await page.route('**/.netlify/functions/get-fuel*', async route => {
             // Fallback for requests not handled by specific tests
-            await route.fulfill({ json: { status: 'ok', best: { name: 'Fallback Station', diesel: 1.99, e10: 1.99 } } });
+            await route.fulfill({ json: { status: 'ok', note: '', diesel: { name: 'Fallback Station', price: 1.99, lat: 52.37, lng: 9.97, detourMin: 6 }, e10: null } });
         });
     });
 
-    test('should display fuel prices correctly (Happy Path)', async ({ page }) => {
-        // Mock the API response
+    test('Spritpreise: je Sorte eigene Station, Preis wie an der Zapfsäule', async ({ page }) => {
         await page.route('**/.netlify/functions/get-fuel*', async route => {
-            await route.fulfill({
-                json: {
-                    status: 'ok',
-                    best: {
-                        name: 'Jet Tankstelle Mock',
-                        diesel: 1.659,
-                        e10: 1.709,
-                        lat: 52.123,
-                        lng: 10.456
-                    }
-                }
-            });
+            await route.fulfill({ json: { status: 'ok', note: '',
+                diesel: { name: 'Jet Lehrte', price: 1.659, lat: 52.123, lng: 10.456, detourMin: 6 },
+                e10: { name: 'Aral Braunschweig', price: 1.999, lat: 52.245, lng: 10.49, detourMin: 2 } } });
         });
-
         await page.goto(APP_URL);
 
-        // Wait for the update to finish (checking loading state gone or text present)
-        await expect(page.locator('text=Jet Tankstelle Mock')).toBeVisible({ timeout: 10000 });
+        const diesel = page.locator('a', { hasText: 'Jet Lehrte' });
+        await expect(diesel).toBeVisible({ timeout: 10000 });
+        await expect(diesel).toHaveAttribute('href', 'https://www.google.com/maps/dir/?api=1&destination=52.123,10.456');
+        await expect(diesel).toHaveAttribute('target', '_blank');
+        await expect(page.locator('a', { hasText: 'Aral Braunschweig' })).toBeVisible();
 
-        // Check prices
-        await expect(page.locator('text=1.66 €')).toBeVisible(); // 1.659 rounds to 1.66
-        await expect(page.locator('text=1.71 €')).toBeVisible(); // 1.709 rounds to 1.71
+        // Deutsch und nicht gerundet: 1,999 bleibt 1,99⁹ (nicht 2,00)
+        await expect(page.locator('[x-text="priceMain(fuel.e10)"]')).toHaveText('1,99');
+        await expect(page.locator('[x-text="priceSup(fuel.e10)"]')).toHaveText('9');
+        await expect(page.locator('[x-text="priceMain(fuel.diesel)"]')).toHaveText('1,65');
+        await expect(page.locator('[x-text="priceSup(fuel.diesel)"]')).toHaveText('9');
+        await expect(page.locator('text=ca. 6 Min. Umweg')).toBeVisible();
+        await expect(page.locator('text=direkt an der Strecke')).toBeVisible();
 
-        // Check Navigation Link
-        const link = page.locator('text=Jet Tankstelle Mock');
-        await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/dir/?api=1&destination=52.123,10.456');
-        await expect(link).toHaveAttribute('target', '_blank');
+        // Karte mit beiden Stationen
+        const src = await page.locator('img[\\:src="mapUrl"]').getAttribute('src');
+        expect(src).toContain('label:D%7C52.123,10.456');
+        expect(src).toContain('label:E%7C52.245,10.49');
     });
 
-    test('should handle empty station list gracefully', async ({ page }) => {
+    test('Keine passende Station: Hinweis statt Preis', async ({ page }) => {
         await page.route('**/.netlify/functions/get-fuel*', async route => {
-            await route.fulfill({
-                json: {
-                    status: 'ok',
-                    best: {
-                        name: '0 Stationen in Braunschweig',
-                        diesel: 0,
-                        e10: 0
-                    }
-                }
-            });
+            await route.fulfill({ json: { status: 'ok', diesel: null, e10: null,
+                note: 'Gerade keine offene Tankstelle an der Strecke.' } });
         });
-
         await page.goto(APP_URL);
-        await expect(page.locator('text=0 Stationen in Braunschweig')).toBeVisible();
-        await expect(page.locator('text=-- €').first()).toBeVisible();
+        await expect(page.locator('text=Gerade keine offene Tankstelle an der Strecke.')).toBeVisible();
+        await expect(page.locator('[x-text="priceMain(fuel.e10)"]')).toHaveText('--');
     });
 
-    test('should handle API errors', async ({ page }) => {
+    test('Fehler der Function: Hinweis statt Preis', async ({ page }) => {
         await page.route('**/.netlify/functions/get-fuel*', async route => {
-            await route.fulfill({
-                status: 500,
-                body: JSON.stringify({ error: 'Internal Server Error' })
-            });
+            await route.fulfill({ status: 500, body: JSON.stringify({ error: 'Internal Server Error' }) });
         });
-
         await page.goto(APP_URL);
-        // In index.html catch block sets "Fehler beim Laden" or "API Fehler"
-        await expect(page.locator('text=API Fehler')).toBeVisible();
+        await expect(page.locator('text=Spritpreise gerade nicht verfügbar.')).toBeVisible();
     });
 
     test('Wetter wird beim Richtungswechsel nicht neu geladen, 🔄 lädt neu', async ({ page }) => {
@@ -144,11 +126,27 @@ test.describe('Fuel Prices Feature', () => {
         await expect(page.locator('text=Gerade nichts los')).toBeHidden();
     });
 
+    test('Leichter Stau gelb ohne roten Punkt; Autobahn-Daten unvollständig', async ({ page }) => {
+        await page.route('**/.netlify/functions/get-meldungen*', async route => {
+            await route.fulfill({ json: { status: 'partial',
+                sources: { autobahn: { status: 'partial', missing: ['A39/closure'] }, tomtom: { status: 'ok' } },
+                notices: [{ level: 'now', icon: '🐌', title: 'Stau A2/E30', badge: 'Jetzt', minor: true,
+                    text: 'Lehrte-Ost (A2) → Hämelerwald (A2): Stau (+2 Min.)', sources: ['TomTom'], extra: [] }] } });
+        });
+        await page.goto(APP_URL);
+        await expect(page.locator('text=Stau A2/E30')).toHaveClass(/text-yellow-300/);
+        await expect(page.locator('span.animate-pulse.text-red-500')).toBeHidden();
+        await expect(page.locator('text=⚠️ Baustellen-Daten der Autobahn GmbH gerade unvollständig')).toBeVisible();
+        await expect(page.locator('text=Gerade nichts los')).toBeHidden();
+    });
+
     test('Visual Regression - Dashboard Layout', async ({ page }) => {
         // Consistent mock for screenshot
         await page.route('**/.netlify/functions/get-fuel*', async route => {
             await route.fulfill({
-                json: { status: 'ok', best: { name: 'Visual Test Station', diesel: 1.50, e10: 1.60 } }
+                json: { status: 'ok', note: '',
+                    diesel: { name: 'Visual Test Station', price: 1.509, lat: 52.37, lng: 9.97, detourMin: 6 },
+                    e10: { name: 'Visual Test Station', price: 1.609, lat: 52.37, lng: 9.97, detourMin: 6 } }
             });
         });
 
@@ -163,7 +161,7 @@ test.describe('Fuel Prices Feature', () => {
         // but for now we look at the structure.
 
         await page.goto(APP_URL);
-        await expect(page.locator('text=Visual Test Station')).toBeVisible();
+        await expect(page.locator('text=Visual Test Station').first()).toBeVisible();
 
         // Mask dynamic elements (weather, traffic time) to avoid flakiness
         await expect(page).toHaveScreenshot('dashboard.png', {
